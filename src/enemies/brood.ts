@@ -112,7 +112,7 @@ export class Brood {
   readonly kind = 'brood' as const;
   readonly immovable = true;
   /** A boss: the game shows her name and health while she fights. */
-  readonly bossName = 'The Broodmother';
+  readonly bossName: string = 'The Broodmother';
   x: number;
   z: number;
   /** Where the sword and the rat's body meet her: the floor she stands on, or far above it while she is in the air. */
@@ -164,7 +164,9 @@ export class Brood {
   private leapTo = { x: 0, z: 0 };
   private spin = 0;
 
-  constructor(spec: { x: number; z: number; y?: number; arena?: { x0: number; x1: number; z0: number; z1: number }; facing?: number }) {
+  constructor(spec: { x: number; z: number; y?: number; arena?: { x0: number; x1: number; z0: number; z1: number }; facing?: number; hp?: number; name?: string }) {
+    if (spec.hp) this.hp = (this as { maxHp: number }).maxHp = spec.hp;
+    if (spec.name) (this as { bossName: string }).bossName = spec.name;
     this.home = { x: spec.x, z: spec.z };
     this.arena = spec.arena ?? { x0: spec.x - 14, x1: spec.x + 14, z0: spec.z - 14, z1: spec.z + 14 };
     this.x = spec.x;

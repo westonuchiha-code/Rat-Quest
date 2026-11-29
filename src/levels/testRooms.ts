@@ -64,6 +64,7 @@ export interface BossEntry {
   door: string;
 }
 export const BOSS_ROOMS: BossEntry[] = [
+  { id: 'broodpit', door: 'FIRST BOSS' },
   { id: 'widowpit', door: 'SPIDER BOSS' },
   { id: 'lair', door: 'GRIMSQUEAK' },
   { id: 'sump', door: 'SUMP WYRM' },

@@ -52,6 +52,7 @@ export const LYING: Record<string, { right: [number, number]; left: [number, num
   lair: { right: [2.8, 20.9], left: [-2.9, 22.6] },
   brood: { right: [2.9, 19.4], left: [-3, 20] },
   widowpit: { right: [2.8, 4.9], left: [-2.9, 6.6] },
+  broodpit: { right: [2.8, 8.4], left: [-2.9, 10.1] },
 };
 
 /** What lies in a heap, as [kind, dx, dz] from its middle. */

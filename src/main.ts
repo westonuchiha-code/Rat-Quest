@@ -389,6 +389,8 @@ function startGame(): void {
   const counted = new WeakSet<Foe>();
   /** Those that are no part of what a 'defeat' goal asks for (see EnemySpec.uncounted). */
   const uncounted = new WeakSet<Foe>();
+  /** Those that call roaches to their side (EnemySpec.summons): how many, how long after, the ones they called, the time left. */
+  const callers = new Map<Foe, { count: number; wait?: number; kids: Foe[]; left?: number }>();
   /** Whether an enemy can stand here: floor under its middle at its own height (a slope's, on a slope), and nothing solid at body height. See enemies/footing.ts. */
   const canStand = (x: number, y: number, z: number, r: number): boolean => standsOn(chamber.colliders, x, y, z, r);
   /** The floor under an enemy's feet, so that they follow a slope. */
@@ -717,6 +719,7 @@ function startGame(): void {
     enemies[enemies.length - 1].canStand = canStand;
     enemies[enemies.length - 1].floorUnder = foeFloor;
     if (spec.uncounted) uncounted.add(enemies[enemies.length - 1]);
+    if (spec.summons) callers.set(enemies[enemies.length - 1], { ...spec.summons, kids: [], wait: 0 });
   }
   const events: CombatEvents = { enemyHit: null, enemyKilled: false, playerResult: null, shockwave: false, cratesBroken: [] };
   const director = new Director();
@@ -1925,8 +1928,22 @@ function startGame(): void {
   let moodCombat = 0;
   let moodWater = 0;
 
+  /** What he wore before a place with its own kit (LevelDef.kit) was put on him, to put back as he leaves it. */
+  let kitWas: Record<'helmet' | 'sword' | 'shield' | 'scarf', string> | null = null;
   function loadLevel(def: LevelDef, keep = false): void {
     resting = -1;
+    // WHAT HE CARRIES HERE (LevelDef.kit): what he wore is put back as he leaves; this place's is put on as he comes in.
+    if (kitWas) {
+      for (const id of Object.values(kitWas)) equipment.equip(id);
+      kitWas = null;
+    }
+    if (def.kit) {
+      kitWas = { helmet: equipment.equipped('helmet'), sword: equipment.equipped('sword'), shield: equipment.equipped('shield'), scarf: equipment.equipped('scarf') };
+      for (const id of Object.values(def.kit)) {
+        equipment.give(id);
+        equipment.equip(id);
+      }
+    }
     // (Nothing is carried from one place to the next; and what a carried crate left somewhere else is back where it belongs.)
     trickLog.clear();
     held = null;
@@ -5382,12 +5399,49 @@ function startGame(): void {
       ring.scale.setScalar(0.4 + (ringSize - 0.4) * (1 - (1 - k) * (1 - k)));
       (ring.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - k);
     } else ring.visible = false;
+    // CALLED TO ITS SIDE (the first boss): one that has seen him, and has none of the roaches it called still alive,
+    // calls more a moment later, one either side of it, out of the dark at its flanks with a screech.
+    for (const [e, c] of callers) {
+      if (!enemies.includes(e) || !e.alive) continue;
+      const awake = 'awake' in e ? (e as { awake: boolean }).awake : true;
+      if (!awake || c.kids.some((k) => k.alive)) {
+        c.left = undefined;
+        continue;
+      }
+      c.left ??= c.kids.length ? c.wait ?? 1.6 : 0.6;
+      c.left -= frameDt;
+      if (c.left > 0 || story.scene || player.dead) continue;
+      c.left = undefined;
+      c.kids.length = 0;
+      const f = (e as { facing?: number }).facing ?? 0;
+      const ey = (e as { floorY?: number }).floorY ?? 0;
+      for (let i = 0; i < c.count; i++) {
+        const side = c.count === 1 ? 0 : (i / (c.count - 1)) * 2 - 1;
+        const a = f + side * 1.25;
+        let x = e.x + Math.sin(a) * 2.2;
+        let z = e.z + Math.cos(a) * 2.2;
+        // (Not into a wall: where that spot is not floor, it comes in at her feet instead.)
+        if (groundBelow(x, ey + 1, z) === null) {
+          x = e.x + Math.sin(a) * 1.2;
+          z = e.z + Math.cos(a) * 1.2;
+        }
+        addEnemy({ type: 'scuttler', x, z, y: ey, hunt: true, uncounted: true, respawn: false });
+        c.kids.push(enemies[enemies.length - 1]);
+        for (let k = 0; k < 6; k++) dust.puff(x, ey + 0.1, z, (Math.random() - 0.5) * 2, 0.5 + Math.random(), (Math.random() - 0.5) * 2, 0.4, 0x6b6458);
+      }
+      audio.play('roachScreech', { vol: 0.8, rate: 0.9, priority: 8 });
+    }
     hud.setHealth(player.hp);
     // A boss awake and alive: its name and health along the bottom, for as long as the fight lasts.
     let fought: { name: string; frac: number } | null = null;
     if (!story.scene && !cutscene.active && !trans.active && !menu.open) {
       for (const e of enemies) {
         if ((e instanceof Brood || e instanceof Wyrm || e instanceof Widow) && e.alive && e.awake) fought = { name: e.bossName, frac: e.hp / e.maxHp };
+        // (Two Broodmothers share one bar too, under their one name.)
+        if (e instanceof Brood && e.awake) {
+          const pack = enemies.filter((o): o is Brood => o instanceof Brood);
+          if (pack.length > 1 && pack.some((o) => o.alive)) fought = { name: e.bossName, frac: pack.reduce((a, o) => a + Math.max(0, o.hp), 0) / pack.reduce((a, o) => a + o.maxHp, 0) };
+        }
         if (e instanceof Stag && e.bossName && e.alive && e.state !== 'idle' && e.state !== 'return') fought = { name: e.bossName, frac: e.hp / e.maxHp };
         // (Two Widows share one bar: what is left of both of them.)
         if (e instanceof Widow && e.awake) {

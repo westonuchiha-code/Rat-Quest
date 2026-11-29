@@ -30,6 +30,7 @@ import { coldMain } from './coldmain';
 import { CAMPAIGN } from './campaign';
 import { hall } from './hall';
 import { practiceRoom, widowPit } from './practice';
+import { firstBoss } from './firstboss';
 import { flotsam } from './flotsam';
 import { sluice } from './sluice';
 import { wake } from './wake';
@@ -268,7 +269,7 @@ export const ARCHIVE: LevelDef[] = ALL_LEVELS.filter((l) => !l.hub && !l.world);
  */
 export const GAME_ROOMS: LevelDef[] = [wake(), intro()];
 
-export const TEST_ROOMS: LevelDef[] = [garden(), longDrop(), glowCave(), coldMain(), milkyWay(), forge(), bigDipper(), toyBox(), workshop(), musicRoom(), breakYard(), gauntlet(), press(), greenRoom(), coilRoom(), standInRoom(), lockworks(), round(), hall(), widowPit(), ...PRACTICE_ROOMS.map(practiceRoom), flotsam(), sluice()];
+export const TEST_ROOMS: LevelDef[] = [garden(), longDrop(), glowCave(), coldMain(), milkyWay(), forge(), bigDipper(), toyBox(), workshop(), musicRoom(), breakYard(), gauntlet(), press(), greenRoom(), coilRoom(), standInRoom(), lockworks(), round(), hall(), widowPit(), firstBoss(), ...PRACTICE_ROOMS.map(practiceRoom), flotsam(), sluice()];
 
 /**
  * EVERY LEVEL IS A NUMBERED TEST ROOM (the owner, 2026-11-17; levels/testRooms.ts). Each room in the list is named

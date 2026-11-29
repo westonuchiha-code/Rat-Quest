@@ -34,6 +34,16 @@ export interface EnemySpec {
   boss?: { name: string; hp: number; poise: number };
   /** A guard: which way he faces at his post (radians). Default 0. */
   facing?: number;
+  /** Its own health, where not its kind's (a Broodmother: the first boss's two have a roach's health three times over). */
+  hp?: number;
+  /** Its name on the boss bar, where not its kind's. */
+  name?: string;
+  /**
+   * It calls others to its side (the first boss, 2026-11-29: "each one of them can summon two cockroaches to its side
+   * if it doesn't currently have any fighting for it"): `count` roaches beside it, once it has seen him and whenever
+   * none it called are left alive; `wait` seconds after the last of them falls (default 1.6).
+   */
+  summons?: { count: number; wait?: number };
   x: number;
   z: number;
   /** Height of the floor it stands on. Default 0. */
@@ -102,6 +112,11 @@ export interface LevelDef {
   music?: 'drift' | 'pump' | 'groove' | 'echo' | 'march' | 'dream';
   /** No way out at all: no exit door is drawn, and none opens (the game's first room, while it is empty). */
   noExit?: boolean;
+  /**
+   * What he carries in this place, put on as he comes in and taken off again as he leaves (a test room's fight as the
+   * game will have it: the first boss with the broken sword and the shield).
+   */
+  kit?: Partial<Record<'helmet' | 'sword' | 'shield' | 'scarf', string>>;
   /** Its own ambient sound (audio/ambience.ts, WORLD_SOUND), instead of its theme's. */
   sound?: string;
   /** Colour of the fog and the far dark. Default: the sewer's. */

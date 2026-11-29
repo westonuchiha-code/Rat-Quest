@@ -79,7 +79,7 @@ To rename a biome, change `door` there. To add a room: build it, add it to `src/
 | Test Room 22 | `flotsam` | FLOTSAM | Flotsam | waking | sewer | drift | `src/levels/testRooms.ts` |
 | Test Room 23 | `sluice` | THE SLUICE | The Sluice | sewers | sewer | echo | `src/levels/testRooms.ts` |
 
-**The Hall** (`hall`, the hub): `src/levels/hall.ts`. **Boss rooms:** SPIDER BOSS (`widowpit`, `src/levels/practice.ts`); GRIMSQUEAK (`lair`, `src/levels/keep.ts`); SUMP WYRM (`sump`, `src/levels/cisternHalls.ts`); BROOD MOTHER (`brood`, `src/levels/hollows.ts`).
+**The Hall** (`hall`, the hub): `src/levels/hall.ts`. **Boss rooms:** FIRST BOSS (`broodpit`, `src/levels/testRooms.ts`); SPIDER BOSS (`widowpit`, `src/levels/practice.ts`); GRIMSQUEAK (`lair`, `src/levels/keep.ts`); SUMP WYRM (`sump`, `src/levels/cisternHalls.ts`); BROOD MOTHER (`brood`, `src/levels/hollows.ts`).
 
 **Practice rooms** (all made by `src/levels/practice.ts`): COCKROACH (`practice_roach`), TOAD (`practice_toad`), BAT (`practice_bat`), MANTIS (`practice_mantis`), ANT PIKEMAN (`practice_ant`), KEEP GUARD (`practice_guard`), HORNET (`practice_hornet`), FIREFLY (`practice_firefly`), SCORPION (`practice_scorpion`), IRONBACK (`practice_beetle`), STAG KNIGHT (`practice_stag`).
 
@@ -133,7 +133,7 @@ Which body goes with which mind is in `addEnemy` in `src/main.ts`. In the dream 
 | Ironback | `ironback` | `src/enemies/ironback.ts` | `src/enemies/ironbackModel.ts` | `practice_beetle` |
 | Stag Knight | `stag` | `src/enemies/stag.ts` | `src/enemies/stagModel.ts` | `practice_stag` |
 | The Sump Wyrm | `wyrm` | `src/enemies/wyrm.ts` | `src/enemies/wyrmModel.ts` | `sump` |
-| The Broodmother | `brood` | `src/enemies/brood.ts` | `src/enemies/broodModel.ts` | `brood` |
+| The Broodmother | `brood` | `src/enemies/brood.ts` | `src/enemies/broodModel.ts` | `broodpit` |
 | The Widow | `widow` | `src/enemies/widow.ts` | `src/enemies/widowModel.ts` | `widowpit` |
 | Lord Grimsqueak | `grimsqueak` | `src/enemies/grimsqueak.ts` | `src/npc/grimsqueakModel.ts` | `lair` |
 
@@ -312,7 +312,7 @@ GAME by `node scripts/chip/embed.mjs <folder> <ids...>`, which writes `src/audio
 | A level asks for | It gets | Levels that ask for it |
 | --- | --- | --- |
 | `drift` | `cistern` | 40 |
-| `pump` | `foundry` | 5 |
+| `pump` | `foundry` | 6 |
 | `groove` | `bap2` then `bap1` | 3 |
 | `echo` | `hollows` | 8 |
 | `march` | `keep` | 4 |
