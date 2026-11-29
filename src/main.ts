@@ -1937,6 +1937,12 @@ function startGame(): void {
       for (const id of Object.values(kitWas)) equipment.equip(id);
       kitWas = null;
     }
+    // (THE GAME's rooms, come into from outside the game: what the game gives him there, borrowed; his own put back as he leaves.)
+    if (equipment.isBorrowed) equipment.endBorrowed();
+    if (def.startWith && playing !== 'game') equipment.borrow(def.startWith);
+    // (In the game, a file that has never been started (CONTINUE on an empty file, or an address straight into the
+    // game) carries only the default gear: there he begins as a new game does.)
+    if (def.startWith && playing === 'game' && !equipment.started) equipment.resetTo(def.startWith);
     if (def.kit) {
       kitWas = { helmet: equipment.equipped('helmet'), sword: equipment.equipped('sword'), shield: equipment.equipped('shield'), scarf: equipment.equipped('scarf') };
       for (const id of Object.values(def.kit)) {

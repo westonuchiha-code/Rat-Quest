@@ -23,6 +23,7 @@
 import { compileCustom, type CustomLevel, type Piece } from './custom';
 import type { EnemySpec, LevelDef } from './types';
 import { FIRST_BOSS } from './firstboss';
+import { WASHED_UP_GEAR } from '../data/equipment';
 
 export const WAKE_ID = 'wake';
 /** The grid: COLS by ROWS cells of CELL units, centred on the origin. */
@@ -39,7 +40,7 @@ const cz0 = (r: number): number => -D + r * CELL;
 export const cellMid = (c: number, r: number): { x: number; z: number } => ({ x: cx0(c) + CELL / 2, z: cz0(r) + CELL / 2 });
 
 /** What each kind of cell is: its floor (null: rock), the roof over it if lower than the room's, water over it. */
-const KINDS: Record<string, { floor: number | null; roof?: number; water?: number }> = {
+const KINDS: Record<string, { floor: number | null; roof?: number; water?: number; beam?: number }> = {
   '#': { floor: null },
   '.': { floor: 0 }, //                   the Deep Drain
   t: { floor: 0, roof: 4 }, //            the low drain
@@ -59,6 +60,7 @@ const KINDS: Record<string, { floor: number | null; roof?: number; water?: numbe
   k: { floor: 3.9 }, //                   the chimney's foot (its walls are the rock either side)
   T: { floor: 12 }, //                    the chimney's top and the high walkway over the lair
   l: { floor: 4 }, //                     the lair
+  B: { floor: 4, beam: 12 }, //           ...a broken stone beam high across it, from the walkway to the perch over her
   h: { floor: 4, roof: 8 }, //            the lair's west way out, to the lever
   S: { floor: 0, roof: 8.5 }, //          the steps down from it (the stairs stand in these)
   s: { floor: 0, roof: 4 }, //            the long way back, to the shortcut gate
@@ -81,6 +83,8 @@ const PAINT: Array<[string, number, number, number, number]> = [
   ['T', 31, 11, 32, 14], ['T', 22, 11, 30, 12],
   ['l', 8, 2, 21, 15], //                 7 the lair
   ['#', 10, 4, 11, 5], ['#', 18, 4, 19, 5], ['#', 10, 12, 11, 13], ['#', 18, 12, 19, 13],
+  // The beam out from the walkway, broken in two places (jump the gaps), to the perch right over where she waits.
+  ['B', 19, 11, 21, 11], ['B', 15, 11, 17, 11], ['B', 12, 10, 13, 12],
   ['h', 2, 8, 7, 9], //                   8 the way to the lever, and back
   ['S', 0, 8, 1, 13], ['s', 0, 14, 1, 51], ['s', 2, 50, 5, 51],
   ['u', 13, 0, 16, 1], //                 9 the way up, sealed
@@ -94,8 +98,11 @@ export const PLAN: string[] = (() => {
 
 /** Where he lies when he comes to (the middle of the Deep Drain), and which way he faces as he gets up: north, up the drain. */
 export const WAKE = { at: { x: cellMid(11, 51).x + CELL / 2, z: cellMid(11, 51).z }, facing: Math.PI } as const;
-/** Where the Broodmother waits: the middle of the lair. */
+/** The lair's middle, and its floor. */
 export const LAIR = { x: cx0(8) + 14 * CELL / 2, z: cz0(2) + 14 * CELL / 2, floor: 4 } as const;
+/** The perch at the end of the beam, and where she waits: under it, so he can drop on her with a jump-stab to open the fight. */
+export const PERCH = { x: cx0(12) + CELL, z: cz0(10) + 1.5 * CELL, y: 12 } as const;
+export const BROOD_AT = { x: PERCH.x + 0.4, z: PERCH.z - 0.6 } as const;
 
 /** Boxes for the plan: runs of one kind along a row, then runs of the same along the rows below, merged. */
 function boxes(): Piece[] {
@@ -132,6 +139,7 @@ function boxes(): Piece[] {
     else if (kind.floor > 0) out.push({ t: 'stone', x0, z0, x1, z1, top: kind.floor, bottom: 0 });
     else out.push({ t: 'floor', x0, z0, x1, z1, top: 0 });
     if (kind.roof !== undefined) out.push({ t: 'stone', x0, z0, x1, z1, top: H, bottom: kind.roof });
+    if (kind.beam !== undefined) out.push({ t: 'stone', x0, z0, x1, z1, top: kind.beam, bottom: kind.beam - 0.7 });
   }
   return out;
 }
@@ -162,7 +170,8 @@ export function wake(): LevelDef {
     { t: 'crackwall', x0: cx0(21), z0: cz0(26), x1: cx0(22), z1: cz0(27), top: 9.5, bottom: 6 },
     at('rock', mid(19, 25).x, mid(19, 25).z, 6),
     // The outfall into the washout.
-    at('fall', mid(29, 18).x, cz0(18) + 0.2, 6.8, { dir: 'n' }),
+    // (Its `top` is where the water it falls into lies, plus what the piece hangs below it: the curtain ends IN the water.)
+    at('fall', mid(29, 18).x, cz0(18) + 0.2, KINDS['~'].water! + 0.85, { dir: 'n' }),
     // The lever by the lair's west way out, and the barred gate in the Deep Drain's west wall it opens.
     at('lever', mid(7, 9).x, cz0(9) + 1.6, 4, { dir: 'w' }),
     { t: 'gate', x0: cx0(5), z0: cz0(50), x1: cx0(6), z1: cz0(52), top: 0, props: { opens: 'levers' } },
@@ -173,6 +182,11 @@ export function wake(): LevelDef {
     // Crumbs in the low drain's niche; a relic behind the cracked wall.
     at('crumb', mid(13, 39).x, mid(13, 39).z, 0), at('crumb', mid(14, 40).x, mid(14, 40).z, 0), at('crumb', mid(13, 40).x, mid(13, 40).z, 0),
     at('relic', mid(21, 28).x, mid(21, 28).z, 6),
+    // A cap on the perch over her.
+    at('cap', PERCH.x, PERCH.z, PERCH.y),
+    // Webs along the walkway and the beam; a torch over the walkway.
+    at('web', cx0(30) + 0.2, cz0(11) + 0.2, 13.2, { dir: 'n' }), at('web', cx0(22) + 0.2, cz0(11) + 0.2, 13.6, { dir: 'n' }), at('web', cx0(33) - 0.2, cz0(13) + 0.2, 13.0, { dir: 'e' }),
+    at('torch', mid(26, 11).x, cz0(11), 14, { dir: 'n' }),
     // Hanging roots and chains; rubble about the floors.
     at('roots', mid(12, 36).x, mid(12, 36).z, 0), at('roots', mid(9, 29).x, mid(9, 29).z, 0), at('chain', mid(29, 22).x, mid(29, 22).z, 7), at('chain', mid(14, 9).x, mid(14, 9).z, 8),
     at('rock', mid(7, 47).x, mid(7, 47).z, 0), at('rock', mid(16, 56).x, mid(16, 56).z, 0), at('rock', mid(5, 32).x, mid(5, 32).z, 0),
@@ -189,12 +203,17 @@ export function wake(): LevelDef {
   };
   const def = compileCustom(room, WAKE_ID);
   // The creatures: a roach in the low drain, two in the crawl, one by the shield; the Broodmother in the lair.
-  const roach = (c: number, r: number, y: number, facing = 0): EnemySpec => ({ type: 'scuttler', ...mid(c, r), y, facing, respawn: false, uncounted: true });
+  // (Each keeps to its own patch, its cells' edges: left to wander, the one by the shield walked into the water, and
+  // the one on the walkway could walk off a drop of eight.)
+  const patch = (c0: number, r0: number, c1: number, r1: number) => ({ x0: cx0(c0) + 0.6, x1: cx0(c1 + 1) - 0.6, z0: cz0(r0) + 0.6, z1: cz0(r1 + 1) - 0.6 });
+  const roach = (c: number, r: number, y: number, facing: number, arena: ReturnType<typeof patch>): EnemySpec => ({ type: 'scuttler', ...mid(c, r), y, facing, arena, respawn: false, uncounted: true });
   const enemies: EnemySpec[] = [
-    roach(11, 37, 0),
-    roach(20, 24, 6, Math.PI / 2), roach(23, 25, 6, Math.PI / 2),
-    roach(32, 28, 3.9, -Math.PI / 2),
-    { type: 'brood', x: LAIR.x, z: LAIR.z, y: LAIR.floor, facing: Math.PI / 2, hp: FIRST_BOSS.hp(), name: FIRST_BOSS.name, summons: { count: FIRST_BOSS.calls }, arena: { x0: cx0(8) + 1, x1: cx0(22) - 1, z0: cz0(2) + 1, z1: cz0(16) - 1 }, respawn: false },
+    roach(11, 37, 0, 0, patch(11, 34, 12, 45)),
+    roach(20, 24, 6, Math.PI / 2, patch(18, 24, 25, 25)), roach(23, 25, 6, Math.PI / 2, patch(18, 24, 25, 25)),
+    roach(31, 29, 3.9, -Math.PI / 2, patch(31, 27, 33, 29)),
+    // One on the high walkway, between the chimney and the beam.
+    roach(27, 12, 12, -Math.PI / 2, patch(22, 11, 30, 12)),
+    { type: 'brood', x: BROOD_AT.x, z: BROOD_AT.z, y: LAIR.floor, facing: Math.PI / 2, hp: FIRST_BOSS.hp(), name: FIRST_BOSS.name, summons: { count: FIRST_BOSS.calls }, arena: { x0: cx0(8) + 1, x1: cx0(22) - 1, z0: cz0(2) + 1, z1: cz0(16) - 1 }, respawn: false },
   ];
   const decor = [...def.decor];
   const clumps: Array<[number, number, number, number, number, number, boolean]> = [
@@ -217,6 +236,8 @@ export function wake(): LevelDef {
     gear: [...def.gear, { itemId: 'ratShield', x: mid(32, 28).x + 0.6, y: 3.9 + 0.8, z: mid(32, 28).z + 0.8 }],
     goals: [{ type: 'defeat', label: 'Beat the Broodmother' }],
     fight: { ...FIRST_BOSS.fight },
+    // (Come into from the Hall or a test file: half a sword and no shield, as the game has him here; his own gear back as he leaves.)
+    startWith: { ...WASHED_UP_GEAR },
     feel: 'sewers',
     sound: 'sluice',
     noExit: true,

@@ -77,6 +77,41 @@ export class Equipment {
     for (const fn of this.listeners) fn();
   }
 
+  /**
+   * FOR A WHILE ONLY: only `start`, as a new game has, without saving it; `endBorrowed()` puts back what was there and
+   * saves that. (A test file going into a room of the game: he has what the game gives him there, and his own gear is
+   * not lost. 2026-11-29: the owner came into the first level from the Hall with the Hall's sword and shield.)
+   */
+  borrow(start: Record<Slot, string>): void {
+    if (!this.borrowed) this.borrowed = { owned: [...this.owned], worn: { ...this.worn }, strict: this.strict };
+    this.owned.clear();
+    for (const id of Object.values(start)) this.owned.add(id);
+    Object.assign(this.worn, start);
+    for (const fn of this.listeners) fn();
+  }
+
+  endBorrowed(): void {
+    const b = this.borrowed;
+    if (!b) return;
+    this.borrowed = null;
+    this.owned.clear();
+    for (const id of b.owned) this.owned.add(id);
+    Object.assign(this.worn, b.worn);
+    this.strict = b.strict;
+    this.changed();
+  }
+
+  /** This file has been started as a game (NEW GAME set what he carries): until then, what he carries is only the default. */
+  get started(): boolean {
+    return this.strict;
+  }
+
+  get isBorrowed(): boolean {
+    return !!this.borrowed;
+  }
+
+  private borrowed: { owned: string[]; worn: Record<Slot, string>; strict: boolean } | null = null;
+
   onChange(fn: () => void): void {
     this.listeners.push(fn);
   }
@@ -87,6 +122,8 @@ export class Equipment {
   }
 
   private save(): void {
+    // (Borrowed gear is never saved over his own.)
+    if (this.borrowed) return;
     try {
       this.storage?.setItem(EQUIPMENT_KEY, JSON.stringify({ owned: [...this.owned], worn: this.worn, strict: this.strict || undefined }));
     } catch {

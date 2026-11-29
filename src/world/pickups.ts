@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { ITEMS, PickupDef } from '../data/equipment';
-import { buildHelmet, buildScarfPickup } from '../player/ratModel';
+import { RatModel, buildHelmet, buildScarfPickup } from '../player/ratModel';
+
+/** A knight to take copies of a sword and a shield from (made the first time one lies in a room). */
+let kit: RatModel | null = null;
 import type { Equipment } from '../player/equipment';
 
 const POP_TIME = 0.35;
@@ -11,6 +14,8 @@ interface Entry {
   spin: THREE.Group;
   glow: THREE.Mesh;
   phase: number;
+  /** How big it is drawn (a helmet and a scarf are small things, drawn larger). */
+  base: number;
   pop: number; // seconds into the pickup pop, or -1
 }
 
@@ -33,6 +38,17 @@ export class PickupVisuals {
       } else if (item.slot === 'scarf') {
         spin.add(buildScarfPickup({ cloth: item.colors.cloth, trim: item.colors.trim }));
         spin.scale.setScalar(2.4);
+      } else if (item.slot === 'shield' || item.slot === 'sword') {
+        // A SHIELD OR A SWORD lying in a room (2026-11-29: only helmets and scarves were drawn, so the shield in the
+        // first level showed only its ring): his own, stood up and turning. A sword stands point up.
+        kit ??= new RatModel();
+        const thing = item.slot === 'shield' ? kit.looseShield() : kit.looseSword();
+        if (item.slot === 'sword') {
+          thing.rotation.x = -Math.PI / 2;
+          thing.position.y = -0.3;
+        }
+        spin.add(thing);
+        spin.scale.setScalar(1.4);
       }
       root.add(spin);
       const glow = new THREE.Mesh(
@@ -44,7 +60,7 @@ export class PickupVisuals {
       root.add(glow);
       root.visible = !equipment.owns(def.itemId);
       this.group.add(root);
-      this.entries.push({ def, root, spin, glow, phase: i * 1.3, pop: -1 });
+      this.entries.push({ def, root, spin, glow, phase: i * 1.3, pop: -1, base: spin.scale.x });
     });
   }
 
@@ -63,7 +79,7 @@ export class PickupVisuals {
     for (const e of this.entries) {
       e.pop = -1;
       e.root.visible = !this.equipment.owns(e.def.itemId);
-      e.spin.scale.setScalar(2.4);
+      e.spin.scale.setScalar(e.base);
       e.root.position.set(e.def.x, e.def.y, e.def.z);
     }
   }
@@ -76,7 +92,7 @@ export class PickupVisuals {
       if (e.pop >= 0) {
         e.pop += dt;
         const k = Math.min(1, e.pop / POP_TIME);
-        e.spin.scale.setScalar(2.4 * (1 + k * 0.8) * (1 - k * k));
+        e.spin.scale.setScalar(e.base * (1 + k * 0.8) * (1 - k * k));
         e.root.position.y = e.def.y + k * 0.6;
         if (k >= 1) e.root.visible = false;
       } else {

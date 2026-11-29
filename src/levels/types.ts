@@ -117,6 +117,12 @@ export interface LevelDef {
    * game will have it: the first boss with the broken sword and the shield).
    */
   kit?: Partial<Record<'helmet' | 'sword' | 'shield' | 'scarf', string>>;
+  /**
+   * What he has here when he comes in from OUTSIDE the game (the Hall, a test file, the Workshop's list of places):
+   * only this, as the game would have him (the first level: half a sword, no shield). What he had is put back as he
+   * leaves. In the game itself it does nothing: there he has what he has earned.
+   */
+  startWith?: Record<'helmet' | 'sword' | 'shield' | 'scarf', string>;
   /** How the fight here is choreographed (enemies/director.ts FightRules): how many at him at once, the breath between, the ring the rest wait at. */
   fight?: { most?: number; gap?: number; ring?: number };
   /** Its own ambient sound (audio/ambience.ts, WORLD_SOUND), instead of its theme's. */
