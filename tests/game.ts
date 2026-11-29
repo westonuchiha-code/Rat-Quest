@@ -171,7 +171,8 @@ function hop(name: string, from: [number, number, number], to: [number, number, 
   const W = GAME_ROOMS[0];
   check('the game is ONE room to play, the one he wakes up in, and the intro\'s tunnel (a set: nobody plays in it)', GAME_ROOMS.length === 2 && W.id === WAKE_ID && GAME_ROOMS[1].id === 'intro' && !!GAME_ROOMS[1].noExit && GAME_ROOMS[1].enemies.length === 0);
   check('...and it is not a test room: the Hall has no door to it', !TEST_ROOMS.some((t) => t.id === W.id) && !hallDoors().some((d) => d.to === W.id) && levelById(W.id)?.id === W.id);
-  check('...it is EMPTY, as the owner asked: no creatures, no people, no things to pick up, no gear lying about', W.enemies.length === 0 && (W.npcs ?? []).length === 0 && W.collectibles.length === 0 && W.gear.length === 0 && (W.movers ?? []).length === 0);
+  // (It was EMPTY until 2026-11-29, as the owner asked then; now it is the first level, The Undercroft: tests/level1.ts.)
+  check('...it is the first level now: The Undercroft (tests/level1.ts checks it)', W.name === 'The Undercroft' && W.enemies.some((e) => e.type === 'brood'));
   check('...and has no way out yet', W.noExit === true);
   check('...he lies where the room says he wakes', Math.hypot(W.spawn.x - WAKE.at.x, W.spawn.z - WAKE.at.z) < 0.1);
   // Getting up: from flat on his back to standing, in order, and his head turned as he looks about at the end.
