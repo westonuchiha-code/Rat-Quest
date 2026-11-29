@@ -1031,6 +1031,36 @@ export class RatModel {
     return c;
   }
 
+  /** A copy of his shield (his colours), loose: knocked off his arm and flying, in the intro. Its face toward +z. */
+  looseShield(): THREE.Object3D {
+    const g = new THREE.Group();
+    const m = this.armShield!.clone(true);
+    m.position.set(0, 0, 0);
+    m.visible = true;
+    g.add(m);
+    return g;
+  }
+
+  /** The piece of blade that snaps off his sword (the part `setKit({ broken })` takes away), loose: in the intro. */
+  looseBlade(): THREE.Object3D {
+    const c = this.sword.clone(true);
+    c.position.set(0, 0, 0);
+    c.rotation.set(0, 0, 0);
+    c.visible = true;
+    c.traverse((m) => {
+      if (!(m as THREE.Mesh).isMesh) return;
+      if (m.name === 'blade') {
+        m.scale.z = 0.58;
+        m.position.z = 0.075 + 0.4 * 0.42;
+      } else m.visible = m.name === 'bladeTip';
+    });
+    // (Centred on itself, so it spins about its middle as it flies.)
+    const g = new THREE.Group();
+    c.position.z = -0.38;
+    g.add(c);
+    return g;
+  }
+
   /** A BROKEN sword (in his hand and on his back): snapped off short, no point. And `bare`: no shield at all. */
   setKit(o: { broken: boolean; bare: boolean }): void {
     for (const root of [this.sword, this.backSword]) {

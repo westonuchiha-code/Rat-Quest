@@ -81,6 +81,8 @@ import { drawnHeight, safeToReturnTo, fallFrom, fellTooFar, fallCost } from './p
 import { compileCutscene, sampleCutscene, CUT_FPS, type Cutscene, type CutsceneDef } from './cutscene/cutscene';
 import { CutStage } from './cutscene/stage';
 import { CUTSCENES, cutsceneById } from './cutscene/scenes';
+import { INTRO } from './cutscene/intro';
+import { INTRO_ID } from './levels/intro';
 import { Flames, flameHeat, groundFrom, makeEmber, stepEmbers, type Ember } from './world/embers';
 import { EmberFx, type FxLight } from './world/emberFx';
 import { BatModel } from './enemies/batModel';
@@ -1542,6 +1544,20 @@ function startGame(): void {
     scene.add(h);
     wakeHilt = h;
   };
+  /** He comes to on the floor of the Deep Drain, and gets up (the game's first moment after the intro). */
+  function startWaking(): void {
+    if (cur.id !== WAKE_ID) {
+      const room = levelById(WAKE_ID);
+      if (!room) return;
+      loadLevel(room);
+    }
+    player.position.set(WAKE.at.x, 0, WAKE.at.z);
+    player.prevPosition.copy(player.position);
+    player.velocity.set(0, 0, 0);
+    player.facing = WAKE.facing;
+    wakeT = 0;
+    layHilt();
+  }
   let knightWasDead = false;
   const WARDEN_BEATEN = `beaten:${FLOTSAM.wardenIs.name}`;
   // (Development aid: #...&wakeup starts him on the floor, getting up, for filming it.)
@@ -1704,13 +1720,18 @@ function startGame(): void {
   // ---- A cutscene (cutscene/): marionettes, things and the view, played from a list of keys. ----
   // It plays INSIDE a story scene of one long beat, which is what holds the knight still, takes his buttons, puts up
   // the bars and keeps everything else (saving, doors, talk) waiting, as for any scene. Its time is that scene's.
-  let show: { sc: Cutscene; stage: CutStage; paused: boolean; last: number; hidden: Npc[]; stepHeld: number; sounds: number } | null = null;
+  let show: { sc: Cutscene; stage: CutStage; paused: boolean; last: number; hidden: Npc[]; stepHeld: number; sounds: number; /** What comes after it (the intro: his waking). */ then: (() => void) | null } | null = null;
   /** One asked for from another room: it plays when he has been taken to its own. */
   let showPending: CutsceneDef | null = null;
   const showReadout = document.createElement('div');
   showReadout.style.cssText = 'position:absolute;left:10px;bottom:8px;font:12px var(--rq-font-game);color:#f4e9c8;text-shadow:1px 1px 0 #000;pointer-events:none;display:none;z-index:6';
   gameWrap.appendChild(showReadout);
-  function playCutscene(def: CutsceneDef, at = 0, hold = false): void {
+  /** A scene's black (its fade), over everything but the bars; and its lens, while it says one. */
+  const showBlack = document.createElement('div');
+  showBlack.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none;display:none;z-index:5';
+  gameWrap.appendChild(showBlack);
+  let showFov: number | null = null;
+  function playCutscene(def: CutsceneDef, at = 0, hold = false, then: (() => void) | null = null): void {
     if (cur.id !== def.level) {
       const there = levelById(def.level);
       if (!there) return;
@@ -1728,18 +1749,26 @@ function startGame(): void {
     const hidden = npcs.filter((n) => !n.gone && names.has(n.spec.name.toLowerCase()));
     for (const n of hidden) n.gone = true;
     syncNpcBodies();
-    show = { sc, stage, paused: hold, last: at, hidden, stepHeld: 0, sounds: at };
+    show = { sc, stage, paused: hold, last: at, hidden, stepHeld: 0, sounds: at, then };
     playScene({ id: `show:${def.id}`, beats: [{ dur: 0, bars: 1 }, { dur: def.length, bars: 1 }] }, endCutscene, at);
   }
   function endCutscene(): void {
     if (!show) return;
     const was = show;
     show = null;
+    showBlack.style.display = 'none';
+    ps1Uniforms.ambient.value = cur.ambient ?? 1;
+    if (showFov !== null) {
+      showFov = null;
+      camera.fov = baseFov + fovKick;
+      camera.updateProjectionMatrix();
+    }
     was.stage.dispose();
     for (const n of was.hidden) n.gone = false;
     syncNpcBodies();
     showReadout.style.display = 'none';
     if (story.scene) endScene();
+    was.then?.();
   }
   /** The boss joins the fight: he leaves the dais (the talking figure goes) and comes awake in the hall. */
   function wakeBoss(): void {
@@ -3625,14 +3654,14 @@ function startGame(): void {
     player.hp = player.maxHp;
     // A new game starts at home: the game's first area, or the Hall.
     loadLevel(homeLevel ?? LEVELS[0]);
-    // (THE GAME's first moment: he comes to on the floor of the room, and gets up.)
+    // (THE GAME's first moment: the intro, in a sewer tunnel; it ends in black, and he comes to on the floor of the
+    // Deep Drain and gets up. Skipped, it goes straight to his waking.)
     if (playing === 'game' && cur.id === WAKE_ID) {
-      player.position.set(WAKE.at.x, 0, WAKE.at.z);
-      player.prevPosition.copy(player.position);
-      player.velocity.set(0, 0, 0);
-      player.facing = WAKE.facing;
-      wakeT = 0;
-      layHilt();
+      const tunnel = levelById(INTRO_ID);
+      if (tunnel && !/[#&]nointro\b/.test(location.hash)) {
+        loadLevel(tunnel);
+        playCutscene(INTRO, 0, false, startWaking);
+      } else startWaking();
     }
     if (playing === 'game' && cur.id === FLOTSAM_ID) {
       player.position.set(FLOTSAM.arrive.x, FLOTSAM.arrive.y, FLOTSAM.arrive.z);
@@ -3815,7 +3844,7 @@ function startGame(): void {
     // the one with the on-screen pad that the owner tests with: 2026-11-25, "the full ... official notepad version which
     // is the version that's just the game". In any build, #level=hall still opens the Hall.)
     ...(TEST_BUILD ? { onHall: () => playHall() } : {}),
-    newGameSays: gameStart ? `Starts on the shore of ${gameStart.name}, in an empty file. Your other files are not touched.` : '',
+    newGameSays: gameStart ? 'Starts from the very beginning, in an empty file. Your other files are not touched.' : '',
     copyFile: (from, to) => {
       copyFile(deviceStore, from, to);
       if (to === files.file) reloadFile();
@@ -5005,6 +5034,19 @@ function startGame(): void {
         show.stage.apply(cf, show.paused ? frameDt : Math.max(0, story.t - show.last));
         for (const p of Object.values(show.stage.cast)) shadowCuts.cut(p.root, chamber.colliders);
         for (const snd of show.sc.def.sounds ?? []) if (snd.t > show.sounds && snd.t <= story.t) audio.play(snd.name as Parameters<typeof audio.play>[0], { vol: 0.7, verb: 0.3, priority: 7 });
+        // Effects (taught for the intro): sparks struck, dust, the view shaken; each once, as the scene passes it.
+        if (story.t > show.last) for (const fx of show.sc.def.fx ?? []) {
+          if (fx.t <= show.last || fx.t > story.t) continue;
+          const [x, y, z] = fx.at ?? [renderPos.x, renderPos.y + 0.6, renderPos.z];
+          if (fx.kind === 'sparks') grindSparks.burst(x, y, z, 0xfff0b0, Math.round(fx.power ?? 14), 2.6, 0.12);
+          else if (fx.kind === 'dust') for (let i = 0; i < (fx.power ?? 8); i++) dust.puff(x, y, z, (Math.random() - 0.5) * 2, 0.6 + Math.random(), (Math.random() - 0.5) * 2, 0.35, 0x8a8478);
+          else if (fx.kind === 'shake') shake = Math.max(shake, fx.power ?? 0.2);
+        }
+        // The fade, the room's light (a failing lamp, a shadow falling) and the lens.
+        showBlack.style.display = cf.black > 0.001 ? 'block' : 'none';
+        showBlack.style.opacity = String(cf.black);
+        ps1Uniforms.ambient.value = (cur.ambient ?? 1) * cf.roomLight;
+        showFov = cf.cam.fov;
         show.sounds = Math.max(show.sounds, story.t);
         show.last = story.t;
         showCam.pos.set(...cf.cam.pos);
@@ -5462,6 +5504,12 @@ function startGame(): void {
     if (show && story.scene) {
       camera.position.copy(showCam.pos);
       camera.lookAt(showCam.look);
+      // (A scene's shake is put on its own view: a knock jolts the picture, not the place it looks at.)
+      if (shake > 0.002) camera.translateX((Math.random() - 0.5) * shake).translateY((Math.random() - 0.5) * shake);
+      if (showFov !== null && camera.fov !== showFov) {
+        camera.fov = showFov;
+        camera.updateProjectionMatrix();
+      }
     }
     fly.applyCamera();
     photo.applyCamera();

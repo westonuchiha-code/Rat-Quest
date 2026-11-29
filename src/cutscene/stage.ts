@@ -30,6 +30,7 @@ import { StagModel } from '../enemies/stagModel';
 import { AntModel } from '../enemies/antModel';
 import { ScorpionModel } from '../enemies/scorpionModel';
 import { buildMug } from '../world/tavernModels';
+import { ATTACK_CLIPS } from '../player/animations';
 import { createPs1Material } from '../render/ps1Material';
 import type { Gesture } from '../story/scene';
 import type { ActorFrame, CastSpec, CutFrame, Cutscene } from './cutscene';
@@ -70,11 +71,27 @@ function strings(root: THREE.Object3D, f: ActorFrame, clock: number, opts: { own
 }
 
 const at = new THREE.Vector3();
+const box = new THREE.Box3();
+
+/**
+ * THE FLOOR GUARD (2026-11-29, for the intro: "be extra careful for clipping cuz clipping ruins cut scenes like this"):
+ * if a pose would put any of a body into the floor it stands on (a roll's tumble, a roach tipping its head down spent),
+ * the whole body is lifted out by as much. Called last, after the marionette's strings.
+ */
+function floorGuard(root: THREE.Object3D, floor: number): void {
+  root.updateMatrixWorld(true);
+  box.setFromObject(root, true);
+  if (box.min.y < floor - 0.005) {
+    root.position.y += floor - box.min.y;
+    root.updateMatrixWorld(true);
+  }
+}
 
 export function makePuppet(who: CastSpec): Puppet {
   let clock = 0;
   if (who.is === 'knight') {
     const m = new RatModel();
+    let lastKit = '';
     let gesture: Gesture | null = null;
     let weight = 0;
     return {
@@ -92,13 +109,55 @@ export function makePuppet(who: CastSpec): Puppet {
           weight = 1;
         }
         m.setTransform(at.set(f.x, f.y, f.z), f.facing);
+        // HIS KIT: shield on his back or on his arm or gone, the sword sheathed or drawn or snapped.
+        const kitKey = `${f.kit.broken}|${f.kit.shield}`;
+        if (kitKey !== lastKit) {
+          m.setKit({ broken: f.kit.broken, bare: !f.kit.shield });
+          lastKit = kitKey;
+        }
+        // HIS MOVE (taught for the intro): each of the game's own, driven by how far into it he is.
+        const a = f.act;
+        const u = f.actU >= 0 ? f.actU : 0;
+        let state: string = f.hopY > 0.02 ? 'jump' : f.speed > 3.6 ? 'run' : f.speed > 0.3 ? 'walk' : 'idle';
+        let comboStep = 0;
+        let attackTime = 0;
+        let dodgeProgress = 0;
+        let plungeStage = 0;
+        let stowProgress = -1;
+        let verticalSpeed = 0;
+        let armed = f.kit.armed;
+        if (a === 'swing1' || a === 'swing2' || a === 'swing3') {
+          comboStep = Number(a[5]) - 1;
+          const clip = ATTACK_CLIPS[Math.min(comboStep, ATTACK_CLIPS.length - 1)];
+          attackTime = Math.min(clip.duration, f.actU >= 0 ? u * clip.duration : f.actT);
+          state = f.actT < clip.duration + 0.05 || f.actU >= 0 ? 'attack' : state;
+          armed = true;
+        } else if (a === 'roll') {
+          state = u < 1 ? 'dodge' : state;
+          dodgeProgress = u;
+        } else if (a === 'stab') {
+          // Up with the sword raised, over the top, down point first, and stuck where he lands.
+          state = u < 1 ? 'plunge' : state;
+          plungeStage = u < 0.45 ? 1 : u < 0.8 ? 2 : 3;
+          armed = true;
+        } else if (a === 'guard') state = 'guard';
+        else if (a === 'hurt') state = f.actT < (f.actU >= 0 ? 1e9 : 0.45) && u < 1 ? 'hurt' : state;
+        else if (a === 'down') state = 'dead';
+        else if (a === 'draw') {
+          stowProgress = u < 1 ? u : -1;
+          armed = u >= 0.5;
+        } else if (a === 'jump') {
+          state = 'jump';
+          verticalSpeed = f.actU >= 0 ? 6 * (1 - 2 * u) : 0;
+        }
         m.update(dt, {
-          state: f.hopY > 0.02 ? 'jump' : f.speed > 3.6 ? 'run' : f.speed > 0.3 ? 'walk' : 'idle',
-          planarSpeed: f.speed, comboStep: 0, attackTime: 0, dodgeKind: 'roll', dodgeProgress: 0, verticalSpeed: 0, flipProgress: 0,
-          armed: false, stowProgress: -1, plungeStage: 0,
+          state,
+          planarSpeed: f.speed, comboStep, attackTime, dodgeKind: 'roll', dodgeProgress, verticalSpeed, flipProgress: 0,
+          armed, stowProgress, plungeStage,
           act: { headYaw: f.headYaw, headPitch: f.headPitch, gesture, weight: gesture ? weight : 0 },
         } as never);
         strings(m.root, f, clock, { ownWalk: true, ownNod: true });
+        if (state === 'dodge' || state === 'plunge' || state === 'hurt') floorGuard(m.root, f.y);
       },
     };
   }
@@ -130,11 +189,13 @@ export function makePuppet(who: CastSpec): Puppet {
   }
   // A creature: it stands, or walks, in its own way.
   const walk = (f: ActorFrame): number => (f.speed > 0.2 ? f.speed : 0);
+  /** A creature's move: its own state by name, timed from the key that started it (taught for the intro). */
+  const st = (f: ActorFrame, moving: string): string => (f.act ? f.act : walk(f) ? moving : 'idle');
   const made = ((): { root: THREE.Object3D; set(p: THREE.Vector3, facing: number): void; tick(dt: number, f: ActorFrame): void } => {
     switch (who.type) {
       case 'scuttler': {
         const m = new ScuttlerModel();
-        return { root: m.root, set: (p, a) => m.setTransform(p, a), tick: (dt, f) => m.update(dt, { state: walk(f) ? 'chase' : 'idle', stateTime: clock, moving: walk(f) > 0 } as never) };
+        return { root: m.root, set: (p, a) => m.setTransform(p, a), tick: (dt, f) => m.update(dt, { state: st(f, 'chase'), stateTime: f.act ? f.actT : clock, moving: walk(f) > 0 } as never) };
       }
       case 'toad': {
         const m = new ToadModel();
@@ -154,7 +215,7 @@ export function makePuppet(who: CastSpec): Puppet {
       }
       case 'stag': {
         const m = new StagModel();
-        return { root: m.root, set: (p, a) => m.setTransform(p, a), tick: (dt, f) => m.update(dt, { state: walk(f) ? 'chase' : 'idle', stateTime: clock, walking: walk(f) } as never) };
+        return { root: m.root, set: (p, a) => m.setTransform(p, a), tick: (dt, f) => m.update(dt, { state: st(f, 'chase'), stateTime: f.act ? f.actT : clock, walking: walk(f) } as never) };
       }
       case 'ant': {
         const m = new AntModel();
@@ -175,6 +236,9 @@ export function makePuppet(who: CastSpec): Puppet {
       made.set(at.set(f.x, f.y, f.z), f.facing);
       made.tick(dt, f);
       strings(made.root, f, clock, { ownWalk: true, ownNod: false });
+      // (A roach tipping its head down as it gathers itself, spent after a lunge, would put its head through the floor.
+      // The dead are left to sink away, as in the game.)
+      if (who.type === 'scuttler' && (f.act === 'windup' || f.act === 'lunge' || f.act === 'recover')) floorGuard(made.root, f.y);
     },
   };
 }
@@ -193,12 +257,18 @@ export class CutStage {
       this.group.add(p.root);
     }
     const mat = createPs1Material({ lit: true });
+    let kitModel: RatModel | null = null;
+
     for (const [name, p] of Object.entries(scene.def.props ?? {})) {
       // (A thing is turned and tipped about its own foot: an outer part for where it is and which way round, an
       // inner for how far it is tipped.)
       const outer = new THREE.Group();
       const inner = new THREE.Group();
       if (p.kind === 'mug') inner.add(buildMug({ wood: mat, plain: mat, glow: mat }));
+      else {
+        kitModel ??= new RatModel();
+        inner.add(p.kind === 'shield' ? kitModel.looseShield() : kitModel.looseBlade());
+      }
       inner.scale.setScalar(p.size ?? 1);
       outer.add(inner);
       outer.name = `prop:${name}`;
@@ -220,7 +290,7 @@ export class CutStage {
       if (!a) continue;
       o.position.set(a.x, a.y, a.z);
       o.rotation.y = a.yaw;
-      o.children[0].rotation.x = a.tip;
+      o.children[0].rotation.set(a.tip, 0, a.roll);
     }
   }
 

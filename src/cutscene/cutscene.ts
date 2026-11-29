@@ -67,10 +67,24 @@ export interface ActorKey {
   shake?: number;
   /** He is talking for this many seconds from here: his head bobs and his paws move, as they do when the knight talks to him. */
   talk?: number;
+  /**
+   * A MOVE, from this key on (FIGHTING, taught 2026-11-29 for the intro). The knight: 'swing1', 'swing2', 'swing3'
+   * (his three blows), 'roll', 'stab' (a jump and a downward stab: put a `hop` on the same key's `at`), 'guard',
+   * 'hurt', 'down' (knocked flat), 'draw' (his sword and shield off his back). A creature: any of its own states by
+   * name (a roach: 'windup', 'lunge', 'stagger', 'dead'; the Stag Knight: 'windup', 'slam', 'stuck', 'sweepWind',
+   * 'sweep', 'recover'). 'none' ends one.
+   */
+  act?: string;
+  /** With `act`: how long it takes, seconds (a roll, a draw, a jump stab). Left out: the move's own length. */
+  actFor?: number;
+  /** The knight's kit from this key on: sword and shield in hand (`armed`), the shield there at all, the sword snapped. */
+  kit?: { armed?: boolean; shield?: boolean; broken?: boolean };
 }
 
 export interface PropKey {
   t: number;
+  /** Rolled about its front-to-back line (radians): a thing spinning as it flies. */
+  roll?: number;
   at?: V3;
   /** With `at`: how it gets there. Default 'smooth'; 'out' for a thing slid along a bar. */
   ease?: Ease;
@@ -98,7 +112,20 @@ export interface CamKey {
   orbit?: { centre: V3; r: number; h: number; angle: number };
   /** The view jumps here instead of gliding from the key before. */
   cut?: boolean;
+  /** How wide the lens is (degrees, up and down), eased from the key before: less is a zoom in. Default: the game's. */
+  fov?: number;
 }
+
+/** A moment's effect: sparks struck, the view shaken, dust thrown up. */
+export interface CutFx {
+  t: number;
+  kind: 'sparks' | 'shake' | 'dust';
+  at?: V3;
+  /** How much: sparks and dust, how many; a shake, how hard (0.1 a knock, 0.3 a heavy blow). */
+  power?: number;
+}
+
+
 
 export interface CutsceneDef {
   id: string;
@@ -110,7 +137,17 @@ export interface CutsceneDef {
   length: number;
   cast: Record<string, { who: CastSpec; keys: ActorKey[] }>;
   /** Things in the scene. `size`: drawn this many times its own size (the thing a scene is ABOUT a little bigger than its like, to pick it out). */
-  props?: Record<string, { kind: 'mug'; size?: number; keys: PropKey[] }>;
+  props?: Record<string, { kind: 'mug' | 'shield' | 'blade'; size?: number; keys: PropKey[] }>;
+  /** Effects at their moments. */
+  fx?: CutFx[];
+  /** How black the picture is (0 to 1), from key to key: a fade in, a cut to black. */
+  fade?: Array<{ t: number; black: number; ease?: Ease }>;
+  /**
+   * How much of the room's light there is (0 to 1; above 1 brighter), from key to key: a shadow falling. Default 1.
+   * `flicker` (0..1) from a key on makes it stutter, as a failing lamp does. (The game's light is baked into its
+   * models, so a scene's light is the whole room's, made brighter or darker.)
+   */
+  roomLight?: Array<{ t: number; v: number; flicker?: number }>;
   cam: CamKey[];
   /** Sounds, by name, at their moments. */
   sounds?: Array<{ t: number; name: string }>;
@@ -135,6 +172,11 @@ export interface ActorFrame {
   doing: string;
   seated: boolean;
   talking: boolean;
+  /** The move he is making ('' none), seconds into it, and how far through it (0..1; -1 when it has no length). */
+  act: string;
+  actT: number;
+  actU: number;
+  kit: { armed: boolean; shield: boolean; broken: boolean };
 }
 export interface PropFrame {
   visible: boolean;
@@ -143,6 +185,7 @@ export interface PropFrame {
   z: number;
   yaw: number;
   tip: number;
+  roll: number;
 }
 export interface CutFrame {
   t: number;
@@ -151,7 +194,11 @@ export interface CutFrame {
   done: boolean;
   cast: Record<string, ActorFrame>;
   props: Record<string, PropFrame>;
-  cam: { pos: V3; look: V3 };
+  cam: { pos: V3; look: V3; fov: number | null };
+  /** How black the picture is. */
+  black: number;
+  /** The room's light now (flicker and all). */
+  roomLight: number;
 }
 
 /** Frames to the second: what "a frame" means when a scene is stepped through. */
@@ -317,7 +364,25 @@ export function sampleCutscene(sc: Cutscene, time: number): CutFrame {
       if (k.talk && since < k.talk) talking = true;
     }
     const l = span(track(c.keys, (k) => k.lean), t);
+    // The move: the last key that started one.
+    let act = '';
+    let actT = 0;
+    let actU = -1;
+    for (const k of c.keys) {
+      if (k.t > t + 1e-9) break;
+      if (k.act !== undefined) {
+        act = k.act === 'none' ? '' : k.act;
+        actT = t - k.t;
+        actU = k.actFor ? clamp01(actT / k.actFor) : -1;
+      }
+    }
+    const kit = { armed: false, shield: true, broken: false };
+    for (const k of c.keys) {
+      if (k.t > t + 1e-9) break;
+      if (k.kit) Object.assign(kit, k.kit);
+    }
     cast[name] = {
+      act, actT, actU, kit,
       visible: !held(c.keys, t, (k) => k.hide, false) && !!p,
       x, y, z, facing, speed, hopY,
       headYaw: Math.max(-NECK, Math.min(NECK, headYaw)),
@@ -334,6 +399,7 @@ export function sampleCutscene(sc: Cutscene, time: number): CutFrame {
     const p = span(track(pr.keys, (k) => (k.at ? { at: k.at, ease: k.ease } : undefined)), t, (b) => b.ease);
     const yw = span(track(pr.keys, (k) => k.yaw), t);
     const tp = span(track(pr.keys, (k) => k.tip), t);
+    const rl = span(track(pr.keys, (k) => k.roll), t);
     props[name] = {
       visible: !held(pr.keys, t, (k) => k.hide, false) && !!p,
       x: p ? mix(p.a.at[0], p.b.at[0], p.u) : 0,
@@ -341,10 +407,14 @@ export function sampleCutscene(sc: Cutscene, time: number): CutFrame {
       z: p ? mix(p.a.at[2], p.b.at[2], p.u) : 0,
       yaw: yw ? mix(yw.a, yw.b, yw.u) : 0,
       tip: tp ? mix(tp.a, tp.b, tp.u) : 0,
+      roll: rl ? mix(rl.a, rl.b, rl.u) : 0,
     };
   }
   // The view: from one key to the next. A pan round a place goes round the RING, not straight across it.
   let cam: { pos: V3; look: V3 } = { pos: [0, 3, 6], look: [0, 1, 0] };
+  // (The lens eases between two keys that say one; a cut takes the new one at once.)
+  const fv = span(track(sc.cam, (k) => (k.fov !== undefined ? { v: k.fov, cut: !!k.cut } : undefined)), t);
+  const fov = fv ? (fv.b.cut ? fv.a.v : mix(fv.a.v, fv.b.v, fv.u)) : null;
   const keys = sc.cam;
   if (keys.length) {
     let i = 0;
@@ -369,7 +439,22 @@ export function sampleCutscene(sc: Cutscene, time: number): CutFrame {
       }
     }
   }
-  return { t, frame: Math.round(t * CUT_FPS), done: time >= sc.def.length, cast, props, cam };
+  const fd = span(track(sc.def.fade ?? [], (k) => ({ v: k.black, ease: k.ease })), t, (b) => b.ease);
+  const rl = span(track(sc.def.roomLight ?? [], (k) => k), t);
+  let roomLight = rl ? mix(rl.a.v, rl.b.v, rl.u) : 1;
+  const fl = held(sc.def.roomLight ?? [], t, (k) => k.flicker, 0);
+  // A failing lamp: the light drops out in stutters, on a pattern that is the same every time the scene is played.
+  if (fl > 0) {
+    const n = Math.sin(t * 37.1) + Math.sin(t * 23.7 + 1.3) + Math.sin(t * 61.3 + 0.4);
+    if (n > 1.6 - fl * 2) roomLight *= 0.25;
+    else roomLight *= 1 - fl * 0.15 * (0.5 + 0.5 * Math.sin(t * 90));
+  }
+  return {
+    t, frame: Math.round(t * CUT_FPS), done: time >= sc.def.length, cast, props,
+    cam: { ...cam, fov },
+    black: fd ? mix(fd.a.v, fd.b.v, fd.u) : 0,
+    roomLight,
+  };
 }
 
 /** What is wrong with a scene's data, in words (nothing: an empty list). For the test, and for whoever writes one. */
@@ -393,5 +478,7 @@ export function checkCutscene(def: CutsceneDef): string[] {
   else if (!def.cam[0].orbit && !(def.cam[0].pos && (def.cam[0].look || def.cam[0].watch))) bad.push('the view\'s first key does not say both where it is and what it looks at');
   for (const k of def.cam) if (k.watch && !def.cast[k.watch] && !def.props?.[k.watch]) bad.push(`the view watches "${k.watch}", who is not in the scene`);
   late('a sound', def.sounds ?? []);
+  late('an effect', def.fx ?? []);
+  late('the fade', def.fade ?? []);
   return bad;
 }

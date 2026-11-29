@@ -182,7 +182,7 @@ const near = (a: number, b: number, e = 1e-6): boolean => Math.abs(a - b) < e;
 
 // ---------------------------------------------------------------- every kind of character takes its strings
 {
-  const frame = (over: object = {}) => ({ visible: true, x: 2, y: 0, z: 3, facing: 0.7, speed: 0, hopY: 0, headYaw: 0, headPitch: 0, leanFwd: 0, leanSide: 0, doing: 'stand', seated: false, talking: false, ...over });
+  const frame = (over: object = {}) => ({ visible: true, x: 2, y: 0, z: 3, facing: 0.7, speed: 0, hopY: 0, headYaw: 0, headPitch: 0, leanFwd: 0, leanSide: 0, doing: 'stand', seated: false, talking: false, act: '', actT: 0, actU: -1, kit: { armed: false, shield: true, broken: false }, ...over });
   /** Where every piece of a model is, as one list of numbers: to tell whether a pose moved anything. */
   const shape = (root: THREE.Object3D): number[] => {
     root.updateMatrixWorld(true);
@@ -272,9 +272,6 @@ const near = (a: number, b: number, e = 1e-6): boolean => Math.abs(a - b) < e;
 
 // ---------------------------------------------------------------- the four first scenes
 {
-  const hub = levelById('hub')!;
-  const cs: Aabb[] = hub.solids.map((b) => aabbOf(b));
-  const inSolid = (x: number, y: number, z: number): boolean => cs.some((b) => x > b.min.x && x < b.max.x && y > b.min.y && y < b.max.y && z > b.min.z && z < b.max.z);
   check(
     'there are four to begin with, the four he named: two talking at a table, one ordering another a drink, a glass slid down the bar, the soldier drinking alone',
     CUTSCENES.slice(0, 4).map((c) => c.id).join() === 'table-talk,a-drink-for-a-friend,down-the-bar,the-soldier-alone'
@@ -285,6 +282,11 @@ const near = (a: number, b: number, e = 1e-6): boolean => Math.abs(a - b) < e;
   for (const def of CUTSCENES) {
     const bad = checkCutscene(def);
     const sc = compileCutscene(def);
+    // (Each in its own room: the Club's scenes in the Club, the intro in its sewer tunnel.)
+    const room = levelById(def.level)!;
+    const cs: Aabb[] = room.solids.map((b) => aabbOf(b));
+    const inSolid = (x: number, y: number, z: number): boolean => cs.some((b) => x > b.min.x && x < b.max.x && y > b.min.y && y < b.max.y && z > b.min.z && z < b.max.z);
+    const ext = cs.reduce((m, b) => ({ x0: Math.min(m.x0, b.min.x), x1: Math.max(m.x1, b.max.x), z0: Math.min(m.z0, b.min.z), z1: Math.max(m.z1, b.max.z) }), { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity });
     // Everyone who stands, stands on floor (one who sits is on his stool, which is a solid thing); nobody is outside the room.
     const lost: string[] = [];
     let camIn = 0;
@@ -296,7 +298,7 @@ const near = (a: number, b: number, e = 1e-6): boolean => Math.abs(a - b) < e;
         if (!standsOn(cs, a.x, a.y, a.z, 0.12)) lost.push(`${name} at ${t.toFixed(2)} (${a.x.toFixed(1)}, ${a.z.toFixed(1)})`);
       }
       if (inSolid(...f.cam.pos)) camIn++;
-      if (f.cam.pos[1] < 0.3 || Math.abs(f.cam.pos[0]) > 23.5 || Math.abs(f.cam.pos[2]) > 21.5) camLow++;
+      if (f.cam.pos[1] < 0.3 || f.cam.pos[0] < ext.x0 + 0.5 || f.cam.pos[0] > ext.x1 - 0.5 || f.cam.pos[2] < ext.z0 + 0.5 || f.cam.pos[2] > ext.z1 - 0.5) camLow++;
     }
     const cast = Object.values(def.cast);
     const stage = new CutStage(sc);
@@ -309,8 +311,8 @@ const near = (a: number, b: number, e = 1e-6): boolean => Math.abs(a - b) < e;
     const end = sampleCutscene(sc, def.length);
     const placed = Object.entries(stage.cast).every(([name, p]) => near(p.root.position.x, end.cast[name].x) && near(p.root.position.z, end.cast[name].z));
     check(
-      `"${def.name}": played in the Club, ${def.length} seconds, ${cast.length} in it; its keys are sound; whoever stands, stands on the floor; the view is never inside a wall, under the floor or outside the room; and it plays through on real models, every frame, each left where the last frame has it`,
-      def.level === 'hub'
+      `"${def.name}": played in ${def.level === 'hub' ? 'the Club' : 'its own room'}, ${def.length} seconds, ${cast.length} in it; its keys are sound; whoever stands, stands on the floor; the view is never inside a wall, under the floor or outside the room; and it plays through on real models, every frame, each left where the last frame has it`,
+      (def.level === 'hub' || def.id === 'intro')
         && bad.length === 0
         && lost.length === 0
         && camIn === 0
@@ -324,7 +326,7 @@ const near = (a: number, b: number, e = 1e-6): boolean => Math.abs(a - b) < e;
   }
   // The four he asked for next (2026-11-17): Dizzy Dave's four bars, and three more with others of the Club.
   {
-    const more = CUTSCENES.slice(4).map((c) => c.id);
+    const more = CUTSCENES.slice(4).filter((c) => c.level === 'hub').map((c) => c.id);
     check(
       'four more after them: Dizzy Dave live, the foxes at cards, two at the bar, the old stag by himself',
       more.join() === 'dizzy-dave-live,a-hand-of-cards,two-at-the-bar,the-old-stag'

@@ -19,6 +19,7 @@
 import { BAR } from '../levels/junction';
 import { STOOL } from '../world/layout';
 import type { ActorKey, CutsceneDef, V3 } from './cutscene';
+import { INTRO } from './intro';
 
 const EAST = Math.PI / 2;
 const WEST = -Math.PI / 2;
@@ -531,4 +532,5 @@ export const CUTSCENES: CutsceneDef[] = [
   },
 ];
 
+CUTSCENES.push(INTRO);
 export const cutsceneById = (id: string): CutsceneDef | undefined => CUTSCENES.find((c) => c.id === id);

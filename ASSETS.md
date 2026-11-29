@@ -336,6 +336,7 @@ its entry; to add one, add an entry.
 | A HAND OF CARDS | `a-hand-of-cards` | `hub` | 13.0 s |
 | TWO AT THE BAR | `two-at-the-bar` | `hub` | 13.0 s |
 | THE OLD STAG | `the-old-stag` | `hub` | 14.0 s |
+| THE INTRO | `intro` | `intro` | 28.5 s |
 
 **The old story** (parked: do not un-park it): 14 levels' scenes in `src/story/scenes.ts`, played by `src/story/scene.ts`.
 
