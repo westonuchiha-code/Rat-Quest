@@ -1,0 +1,412 @@
+<title>The Deep Drain Plans</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a surveyor's plan book. One column of reading, each plan a full-width sheet with its map, its key and its walk-through. */
+:root {
+  --paper: #e9ece5;      /* drafting paper, a little green from the damp */
+  --sheet: #f4f5f0;
+  --ink: #1c303a;        /* blue-black survey ink */
+  --ink-2: #4d5f66;
+  --rule: #b9c2bd;
+  --rust: #b0532a;       /* the route, the goal, things to notice */
+  --water: #a8c6bf;
+  --water-deep: #7ea69e;
+  --low: #d7ddd5;        /* ground a level down */
+  --rock: #c9cfc7;
+  --moss: #4f8a5e;
+  --glow: #2f9c86;
+  --display: "Big Shoulders Stencil Display", "Arial Narrow", Impact, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #11191c; --sheet: #172226; --ink: #d5e1dc; --ink-2: #9db0ab; --rule: #2e4045;
+    --rust: #e3895a; --water: #22474a; --water-deep: #1a3a3d; --low: #1d2b2f; --rock: #24343a;
+    --moss: #6fb27f; --glow: #52c9ad; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #11191c; --sheet: #172226; --ink: #d5e1dc; --ink-2: #9db0ab; --rule: #2e4045;
+  --rust: #e3895a; --water: #22474a; --water-deep: #1a3a3d; --low: #1d2b2f; --rock: #24343a;
+  --moss: #6fb27f; --glow: #52c9ad; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2.5rem 4rem; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: 0.02em; text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(2.6rem, 8vw, 4.6rem); }
+h2 { font-size: clamp(2rem, 5.5vw, 3rem); }
+h3 { font-size: 1.45rem; font-weight: 600; }
+p { margin: 0; max-width: 66ch; }
+.label { font: 500 0.74rem/1.3 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+header.top { display: grid; gap: 1.2rem; padding-bottom: 2rem; border-bottom: 2px solid var(--ink); }
+.brief { border-left: 3px solid var(--rust); padding-left: 1rem; font-style: italic; color: var(--ink-2); }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.8rem 1.6rem; margin-top: 0.4rem; }
+.rules div { display: grid; gap: 0.2rem; }
+.rules b { font-weight: 600; }
+section.kit { display: grid; gap: 1rem; padding-block: 2rem; border-bottom: 1px solid var(--rule); }
+.kitgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.kitbox { background: var(--sheet); border: 1px solid var(--rule); padding: 1rem 1.1rem; display: grid; gap: 0.5rem; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chip { font: 500 0.78rem/1 var(--mono); border: 1px solid var(--ink-2); padding: 0.32rem 0.5rem; color: var(--ink); }
+.chip.locked { border-style: dashed; color: var(--ink-2); }
+nav.plans { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-block: 1.6rem 0.6rem; }
+nav.plans a { font: 500 0.85rem/1 var(--mono); color: var(--ink); text-decoration: none; border: 1px solid var(--ink); padding: 0.55rem 0.8rem; }
+nav.plans a:hover, nav.plans a:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+nav.plans a.pick { border-color: var(--rust); color: var(--rust); }
+article.plan { margin-top: 2.6rem; background: var(--sheet); border: 1px solid var(--rule); }
+.plan-head { display: grid; gap: 0.5rem; padding: 1.4rem 1.4rem 1rem; border-bottom: 1px solid var(--rule); }
+.plan-head .tag { color: var(--rust); }
+.plan-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.4rem; padding: 1.4rem; }
+@media (max-width: 760px) { .plan-body { grid-template-columns: minmax(0, 1fr); } }
+.map { width: 100%; height: auto; display: block; background: var(--paper); border: 1px solid var(--rule); }
+.map text { font-family: var(--mono); fill: var(--ink); }
+ol.key { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; counter-reset: k; }
+ol.key li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.6rem; align-items: start; }
+ol.key li::before { counter-increment: k; content: counter(k); font: 600 0.8rem/1.9rem var(--mono); text-align: center; width: 1.9rem; height: 1.9rem; border: 1.5px solid var(--ink); border-radius: 50%; }
+ol.key b { display: block; font-weight: 600; }
+ol.key span { color: var(--ink-2); font-size: 0.94rem; }
+.teach { font: 500 0.7rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rust); margin-left: 0.35rem; white-space: nowrap; }
+.plan-foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem 1.6rem; padding: 0 1.4rem 1.4rem; }
+.plan-foot div { display: grid; gap: 0.35rem; align-content: start; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; padding: 0 1.4rem 1.2rem; font: 400 0.78rem/1.4 var(--mono); color: var(--ink-2); }
+.legend i { display: inline-block; width: 1.1rem; height: 0.7rem; vertical-align: -1px; margin-right: 0.35rem; border: 1px solid var(--ink-2); }
+section.verdict { margin-top: 3rem; padding: 1.6rem; border: 2px solid var(--rust); display: grid; gap: 0.9rem; }
+.next { counter-reset: n; display: grid; gap: 0.5rem; margin: 0; padding-left: 1.3rem; }
+footer { margin-top: 2.5rem; color: var(--ink-2); font: 400 0.8rem/1.5 var(--mono); }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="label">Ratquest · first level · layout mock-ups · sheet 1 of 1</span>
+    <h1>The Deep Drain</h1>
+    <p class="brief">"It needs to introduce the player to the different mechanics of the game, but I don't want it to feel cobbled together and I don't want it to feel restrictive ... like the open field you start out in Mario 64 ... platforms, monsters, secrets to open, different things to discover, all before you even get into the castle. But in the deep sewers. And the environment should be just as atmospheric as the cutscene."</p>
+    <p>Three ways to lay out the place he wakes up in. Each is one connected space: no loading doors inside it, no corridor of lessons. Every mechanic is taught by a place that needs it, and every place can be gone back to. These are maps to choose between, not finished levels. Pick one (or parts of several) and I'll block it out in the game so you can walk around it.</p>
+    <div class="rules">
+      <div><b>See the goal at once.</b><span>Mario 64 shows you the castle in the first second. Here the way on (a great sealed gate) is in sight from where he first steps out.</span></div>
+      <div><b>One place, many corners.</b><span>Areas join up in loops. Nothing is a dead end you walk back out of.</span></div>
+      <div><b>Teach by place.</b><span>A gap teaches the long jump. Two close walls teach the wall kick. No signs saying "press X".</span></div>
+      <div><b>Few things, each a destination.</b><span>The research found you want Mario 64's "puzzle box", not a field of trinkets. Secrets are places you find, not litter.</span></div>
+    </div>
+  </header>
+
+  <section class="kit">
+    <span class="label">What he has, and what this level must introduce</span>
+    <div class="kitgrid">
+      <div class="kitbox">
+        <h3>From the start</h3>
+        <p>Half a sword, no shield. Everything he can do without a shield:</p>
+        <div class="chips"><span class="chip">run</span><span class="chip">jump</span><span class="chip">double jump</span><span class="chip">long jump</span><span class="chip">wall kick</span><span class="chip">ledge grab</span><span class="chip">roll</span><span class="chip">sword combo</span><span class="chip">jump-stab</span><span class="chip">lock-on</span><span class="chip">swim</span><span class="chip">lift and throw</span></div>
+      </div>
+      <div class="kitbox">
+        <h3>Once he finds the shield</h3>
+        <p>The shield is found in this level, as you said. It opens a second layer of the same place:</p>
+        <div class="chips"><span class="chip locked">guard</span><span class="chip locked">perfect guard</span><span class="chip locked">shield ride</span><span class="chip locked">grind rails</span><span class="chip locked">belly slide</span></div>
+      </div>
+      <div class="kitbox">
+        <h3>The place itself</h3>
+        <p>Pieces the game already has, to dress and to play with:</p>
+        <div class="chips"><span class="chip">torches</span><span class="chip">glowing moss</span><span class="chip">slime water</span><span class="chip">outfalls</span><span class="chip">grates</span><span class="chip">crack walls</span><span class="chip">levers and gates</span><span class="chip">lifts</span><span class="chip">pipes</span><span class="chip">roaches</span><span class="chip">toads</span><span class="chip">mice</span></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="plans" aria-label="The three plans">
+    <a href="#cistern" class="pick">A · The Cistern (recommended)</a>
+    <a href="#crossing" >B · The Four Drains</a>
+    <a href="#falls">C · The Outfall</a>
+    <a href="#verdict">Which one</a>
+  </nav>
+
+  <!-- ============================================================ A -->
+  <article class="plan" id="cistern">
+    <div class="plan-head">
+      <span class="label tag">Plan A · recommended</span>
+      <h2>The Cistern</h2>
+      <p>One enormous round cistern, like a stadium sunk into the sewers. He comes out of the Deep Drain onto its rim and sees the whole thing at once: terraces stepping down to a dark pool, and in the middle of the pool, on an island, the Sluice Tower with its sealed gate. That's the castle. Everything else sits around the bowl, so from almost anywhere you can see where you've been and where you haven't.</p>
+    </div>
+    <div class="plan-body">
+      <svg class="map" viewBox="0 0 600 660" role="img" aria-labelledby="mapA-t">
+        <title id="mapA-t">Plan A, top-down: a round cistern with terraces, a central pool and island tower, the wake room to the south.</title>
+        <defs>
+          <pattern id="hatchA" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="var(--rock)"/><line x1="0" y1="0" x2="0" y2="9" stroke="var(--rule)" stroke-width="2.5"/></pattern>
+          <pattern id="waveA" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="var(--water)"/><path d="M0 5 Q4 2 8 5 T16 5" fill="none" stroke="var(--water-deep)" stroke-width="1.2"/></pattern>
+          <marker id="arrA" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--rust)"/></marker>
+        </defs>
+        <rect width="600" height="660" fill="url(#hatchA)"/>
+        <!-- the bowl: rim, terrace, pool -->
+        <circle cx="300" cy="290" r="232" fill="var(--paper)" stroke="var(--ink)" stroke-width="5"/>
+        <circle cx="300" cy="290" r="172" fill="var(--low)" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/>
+        <circle cx="300" cy="290" r="112" fill="url(#waveA)" stroke="var(--ink)" stroke-width="2.5"/>
+        <!-- the island and the Sluice Tower -->
+        <circle cx="300" cy="290" r="36" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="284" y="274" width="32" height="32" fill="var(--sheet)" stroke="var(--rust)" stroke-width="4"/>
+        <line x1="300" y1="274" x2="300" y2="306" stroke="var(--rust)" stroke-width="2"/>
+        <!-- the raised bridge (comes down once he has the shield) -->
+        <rect x="292" y="182" width="16" height="74" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>
+        <!-- the Deep Drain (wake room) and its tunnel -->
+        <rect x="282" y="518" width="36" height="58" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="236" y="572" width="128" height="74" fill="var(--paper)" stroke="var(--ink)" stroke-width="4"/>
+        <circle cx="300" cy="612" r="6" fill="var(--rust)"/>
+        <!-- spillway, south-west: rim down to the pool -->
+        <path d="M120 440 L162 470 L240 380 L214 360 Z" fill="var(--rock)" stroke="var(--ink)" stroke-width="2"/>
+        <path d="M150 448 L222 376" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#arrA)"/>
+        <!-- collapsed stair, west -->
+        <g fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"><rect x="92" y="270" width="22" height="22"/><rect x="118" y="282" width="18" height="18"/><rect x="104" y="306" width="16" height="16"/><rect x="132" y="312" width="20" height="20"/></g>
+        <!-- crack wall + crates, north-west, secret room behind -->
+        <path d="M108 150 l8 -8 l-4 -6 l9 -7 l-3 -8" fill="none" stroke="var(--rust)" stroke-width="3"/>
+        <rect x="40" y="96" width="62" height="54" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <g fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"><rect x="150" y="160" width="14" height="14"/><rect x="166" y="166" width="14" height="14"/><rect x="156" y="178" width="14" height="14"/></g>
+        <!-- the chimney (wall kick), north -->
+        <rect x="258" y="14" width="84" height="48" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <line x1="282" y1="18" x2="282" y2="58" stroke="var(--ink)" stroke-width="5"/>
+        <line x1="318" y1="18" x2="318" y2="58" stroke="var(--ink)" stroke-width="5"/>
+        <!-- rafters (high), north to east -->
+        <path d="M300 62 C 360 90, 430 120, 470 168" fill="none" stroke="var(--moss)" stroke-width="5" stroke-dasharray="10 6"/>
+        <path d="M300 62 C 250 100, 210 120, 196 170" fill="none" stroke="var(--moss)" stroke-width="5" stroke-dasharray="10 6"/>
+        <!-- outfall, north-east, and the cave behind its fall -->
+        <rect x="452" y="118" width="22" height="14" transform="rotate(45 463 125)" fill="var(--ink)"/>
+        <path d="M455 136 C 430 160, 410 190, 380 214" fill="none" stroke="var(--water-deep)" stroke-width="7"/>
+        <rect x="486" y="62" width="62" height="48" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <!-- mouse camp, east terrace -->
+        <g fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"><path d="M418 300 l12 -20 l12 20 z"/><path d="M440 322 l11 -18 l11 18 z"/><path d="M414 330 l10 -16 l10 16 z"/></g>
+        <!-- roaches, east rim -->
+        <g stroke="var(--rust)" stroke-width="3"><path d="M492 392 l10 10 M502 392 l-10 10"/><path d="M512 410 l10 10 M522 410 l-10 10"/></g>
+        <!-- toad on the south-east terrace -->
+        <circle cx="396" cy="414" r="8" fill="none" stroke="var(--rust)" stroke-width="3"/>
+        <!-- shield: the drowned chapel under the pool -->
+        <path d="M352 352 l5 11 l12 1 l-9 8 l3 12 l-11 -6 l-11 6 l3 -12 l-9 -8 l12 -1 z" fill="var(--rust)"/>
+        <!-- grind rail (old pipe) round the south rim, after the shield -->
+        <path d="M168 470 A 200 200 0 0 0 432 470" fill="none" stroke="var(--glow)" stroke-width="3" stroke-dasharray="2 5"/>
+        <!-- first route -->
+        <path d="M300 570 L300 530 C 380 520, 470 460, 500 400 C 470 340, 440 320, 430 312 C 380 230, 360 210, 352 360" fill="none" stroke="var(--rust)" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrA)"/>
+        <!-- numbers -->
+        <g font-size="15" font-weight="600" text-anchor="middle">
+          <g><circle cx="262" cy="612" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="262" y="617">1</text></g>
+          <g><circle cx="352" cy="538" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="352" y="543">2</text></g>
+          <g><circle cx="540" cy="392" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="540" y="397">3</text></g>
+          <g><circle cx="470" cy="288" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="470" y="293">4</text></g>
+          <g><circle cx="86" cy="330" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="86" y="335">5</text></g>
+          <g><circle cx="300" cy="86" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="300" y="91">6</text></g>
+          <g><circle cx="404" cy="104" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="404" y="109">7</text></g>
+          <g><circle cx="560" cy="86" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="560" y="91">8</text></g>
+          <g><circle cx="128" cy="204" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="128" y="209">9</text></g>
+          <g><circle cx="382" cy="376" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="382" y="381">10</text></g>
+          <g><circle cx="118" cy="474" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="118" y="479">11</text></g>
+          <g><circle cx="300" cy="244" r="13" fill="var(--sheet)" stroke="var(--rust)" stroke-width="2"/><text x="300" y="249">12</text></g>
+        </g>
+      </svg>
+      <ol class="key">
+        <li><div><b>The Deep Drain</b><span>Where he wakes. Its tunnel climbs a few steps toward a green glow.</span></div></li>
+        <li><div><b>The rim: first sight</b><span>He steps out high on the cistern's edge. The camera eases out: the bowl, the pool, the tower in the middle. That's the castle moment.</span></div></li>
+        <li><div><b>Two roaches on the rim</b> <span class="teach">sword · roll · lock-on</span><span>The first fight, on flat open stone, with room to move.</span></div></li>
+        <li><div><b>The mouse camp</b> <span class="teach">people</span><span>Mice living on the terrace, like the Kokiri: one knows about the shield in the chapel, one sells, one just complains about the roaches.</span></div></li>
+        <li><div><b>The collapsed stair</b> <span class="teach">jump · double jump · ledge grab</span><span>The west terraces have fallen in. Broken blocks are the way up and down.</span></div></li>
+        <li><div><b>The chimney</b> <span class="teach">wall kick</span><span>Two walls close together in an alcove off the north rim. Kick up between them to reach the rafters.</span></div></li>
+        <li><div><b>The rafters</b> <span class="teach">long jump</span><span>Old beams and pipes high over the bowl, with gaps a normal jump won't clear. Two ways along them, meeting at the north. A relic sits at the far end.</span></div></li>
+        <li><div><b>Behind the outfall</b> <span class="teach">secret</span><span>Sewage pours from a pipe into the pool. Walk through the fall and there's a cave behind it, like the waterfall in Mario 64's grounds.</span></div></li>
+        <li><div><b>Crates and a cracked wall</b> <span class="teach">lift and throw · secret</span><span>Pick up a crate and throw it at the cracked wall. There's a little room behind it.</span></div></li>
+        <li><div><b>The drowned chapel</b> <span class="teach">swim · the shield</span><span>Under the pool: dive down through a broken grate into an old flooded chapel. The shield is on its altar, guarded by a toad.</span></div></li>
+        <li><div><b>The spillway</b> <span class="teach">shield ride · grind</span><span>A long slope from the rim down to the pool. Now that he has the shield, he can ride it down, and grind the old pipe rail that runs round the south rim.</span></div></li>
+        <li><div><b>The Sluice Tower</b> <span class="teach">the way on</span><span>With the shield in hand, the tower's bridge comes down. Its gate is the way deeper. That's where the next level starts.</span></div></li>
+      </ol>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--paper)"></i>top level (the rim)</span>
+      <span><i style="background:var(--low)"></i>a level down (the terrace)</span>
+      <span><i style="background:var(--water)"></i>slime water</span>
+      <span><i style="border:none;border-top:3px dashed var(--moss);height:0"></i>rafters (high)</span>
+      <span><i style="border:none;border-top:3px dotted var(--glow);height:0"></i>grind rail</span>
+      <span><i style="border:1.5px dashed var(--ink-2);background:none"></i>secret</span>
+      <span><i style="border:none;border-top:2px dashed var(--rust);height:0"></i>first way round</span>
+    </div>
+    <div class="plan-foot">
+      <div><span class="label">Atmosphere</span><p>Torches on the rim. Glowing moss down the terrace walls, brightest near the water. Chains and roots hanging from a roof lost in the dark. The outfall roars. The tower is lit from inside: one window.</p></div>
+      <div><span class="label">Why it works</span><p>It's the castle grounds. One space you can read at a glance, the goal always in the middle of it, and every corner in view of the others. Coming back with the shield, the same bowl plays differently.</p></div>
+      <div><span class="label">The risk</span><p>A round room can feel samey. Each side needs a strong look of its own (fallen west, wet north-east, lived-in east) so you always know which way you're facing.</p></div>
+    </div>
+  </article>
+
+  <!-- ============================================================ B -->
+  <article class="plan" id="crossing">
+    <div class="plan-head">
+      <span class="label tag">Plan B</span>
+      <h2>The Four Drains</h2>
+      <p>A great vaulted hall where four old sewers meet, with the sealed gate set in its north wall. The other three drains each lead off to an area with a character of its own. They join up behind the hall in a high loop, so you can go out one way and come back another.</p>
+    </div>
+    <div class="plan-body">
+      <svg class="map" viewBox="0 0 600 640" role="img" aria-labelledby="mapB-t">
+        <title id="mapB-t">Plan B, top-down: a square hall with the gate to the north; a flooded cistern east, collapsed works west, the wake room south, a high loop across the north.</title>
+        <defs>
+          <pattern id="hatchB" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="var(--rock)"/><line x1="0" y1="0" x2="0" y2="9" stroke="var(--rule)" stroke-width="2.5"/></pattern>
+          <pattern id="waveB" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="var(--water)"/><path d="M0 5 Q4 2 8 5 T16 5" fill="none" stroke="var(--water-deep)" stroke-width="1.2"/></pattern>
+          <marker id="arrB" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--rust)"/></marker>
+        </defs>
+        <rect width="600" height="640" fill="url(#hatchB)"/>
+        <!-- the hall -->
+        <rect x="200" y="210" width="200" height="200" fill="var(--paper)" stroke="var(--ink)" stroke-width="5"/>
+        <g fill="var(--rock)" stroke="var(--ink)" stroke-width="1.5"><rect x="226" y="236" width="18" height="18"/><rect x="356" y="236" width="18" height="18"/><rect x="226" y="366" width="18" height="18"/><rect x="356" y="366" width="18" height="18"/></g>
+        <!-- the gate, north wall -->
+        <rect x="262" y="203" width="76" height="14" fill="var(--rust)"/>
+        <rect x="282" y="60" width="36" height="144" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <!-- south arm and the Deep Drain -->
+        <rect x="282" y="410" width="36" height="120" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="236" y="528" width="128" height="80" fill="var(--paper)" stroke="var(--ink)" stroke-width="4"/>
+        <circle cx="300" cy="572" r="6" fill="var(--rust)"/>
+        <!-- east arm: flooded drain into a round cistern -->
+        <rect x="400" y="282" width="94" height="56" fill="url(#waveB)" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="520" cy="310" r="64" fill="url(#waveB)" stroke="var(--ink)" stroke-width="4"/>
+        <circle cx="520" cy="310" r="20" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+        <path d="M520 296 l4 9 l10 1 l-8 6 l3 10 l-9 -5 l-9 5 l3 -10 l-8 -6 l10 -1 z" fill="var(--rust)"/>
+        <!-- west arm: the collapsed works -->
+        <rect x="120" y="282" width="80" height="56" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="30" y="200" width="104" height="236" fill="var(--low)" stroke="var(--ink)" stroke-width="4"/>
+        <g fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"><rect x="48" y="240" width="20" height="20"/><rect x="74" y="250" width="16" height="16"/><rect x="56" y="270" width="16" height="16"/><rect x="92" y="380" width="22" height="22"/><rect x="60" y="392" width="18" height="18"/></g>
+        <path d="M134 330 l-8 6 l6 6 l-8 7" fill="none" stroke="var(--rust)" stroke-width="3"/>
+        <g stroke="var(--rust)" stroke-width="3"><path d="M150 302 l10 10 M160 302 l-10 10"/><path d="M90 320 l10 10 M100 320 l-10 10"/></g>
+        <!-- the high loop: up from the works, across the north, down into the cistern -->
+        <path d="M82 200 L82 110 L520 110 L520 246" fill="none" stroke="var(--moss)" stroke-width="5" stroke-dasharray="10 6"/>
+        <g stroke="var(--ink)" stroke-width="5"><line x1="66" y1="150" x2="66" y2="196"/><line x1="98" y1="150" x2="98" y2="196"/></g>
+        <!-- secret behind the hall's south-east corner -->
+        <rect x="404" y="420" width="70" height="52" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <path d="M400 396 l8 6 l-6 6 l8 7" fill="none" stroke="var(--rust)" stroke-width="3"/>
+        <!-- route -->
+        <path d="M300 560 L300 420 L300 320 L160 310 L82 300 L82 120 L500 110 L520 240" fill="none" stroke="var(--rust)" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrB)"/>
+        <g font-size="15" font-weight="600" text-anchor="middle">
+          <g><circle cx="262" cy="572" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="262" y="577">1</text></g>
+          <g><circle cx="340" cy="388" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="340" y="393">2</text></g>
+          <g><circle cx="80" cy="348" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="80" y="353">3</text></g>
+          <g><circle cx="118" cy="174" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="118" y="179">4</text></g>
+          <g><circle cx="300" cy="90" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="300" y="95">5</text></g>
+          <g><circle cx="560" cy="236" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="560" y="241">6</text></g>
+          <g><circle cx="440" cy="446" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="440" y="451">7</text></g>
+          <g><circle cx="300" cy="240" r="13" fill="var(--sheet)" stroke="var(--rust)" stroke-width="2"/><text x="300" y="245">8</text></g>
+        </g>
+      </svg>
+      <ol class="key">
+        <li><div><b>The Deep Drain</b><span>He wakes, and the south drain leads up into the hall.</span></div></li>
+        <li><div><b>The hall</b> <span class="teach">first sight · people</span><span>Pillars, a mouse market under the arches, the great gate sealed in the north wall. The way on, in plain view.</span></div></li>
+        <li><div><b>The collapsed works</b> <span class="teach">sword · roll · lift and throw</span><span>An old pump house fallen in. Roaches nest in it. Crates, rubble, a cracked wall to break with a thrown crate.</span></div></li>
+        <li><div><b>The shaft</b> <span class="teach">wall kick · ledge grab</span><span>From the works, a narrow shaft goes up. Kick between its walls to climb.</span></div></li>
+        <li><div><b>The high loop</b> <span class="teach">long jump · double jump</span><span>Catwalks and pipes across the top of everything, looking down into the hall through holes in its vault.</span></div></li>
+        <li><div><b>The flooded cistern</b> <span class="teach">swim · the shield</span><span>The loop drops into a round flooded chamber. The shield lies on an island in the middle. Swim back out by the east drain.</span></div></li>
+        <li><div><b>Behind the hall</b> <span class="teach">secret</span><span>A cracked corner of the hall hides a room with a relic. A mouse hints at it.</span></div></li>
+        <li><div><b>The gate</b> <span class="teach">the way on</span><span>The shield is the key: the gate's mechanism needs it, or he rides it down a chute that only opens once he has it.</span></div></li>
+      </ol>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--paper)"></i>floor</span>
+      <span><i style="background:var(--low)"></i>a level down</span>
+      <span><i style="background:var(--water)"></i>slime water</span>
+      <span><i style="border:none;border-top:3px dashed var(--moss);height:0"></i>high loop</span>
+      <span><i style="border:1.5px dashed var(--ink-2);background:none"></i>secret / beyond the gate</span>
+      <span><i style="border:none;border-top:2px dashed var(--rust);height:0"></i>first way round</span>
+    </div>
+    <div class="plan-foot">
+      <div><span class="label">Atmosphere</span><p>The hall is warm: braziers, the market's lanterns, mice about. The arms get darker and stranger as they go: wet and green to the east, dusty and broken to the west.</p></div>
+      <div><span class="label">Why it works</span><p>Very clear. Every area has its own look, so it's easy to remember, and the hub with the gate is always one walk away.</p></div>
+      <div><span class="label">The risk</span><p>It's closer to a hub with spokes than to an open field. The arms are corridors to somewhere, and that's the "cobbled together" feeling you want to avoid. The high loop helps, but less than one open space would.</p></div>
+    </div>
+  </article>
+
+  <!-- ============================================================ C -->
+  <article class="plan" id="falls">
+    <div class="plan-head">
+      <span class="label tag">Plan C</span>
+      <h2>The Outfall</h2>
+      <p>A tall cavern where the whole sewer above pours down in one huge waterfall. He wakes at the bottom, in the basin. The gate is at the very top, on the weir the water spills over, and he can see it from the start, far above. The level is a climb: the basin, the ledges halfway up, the weir. Drawn here from the side.</p>
+    </div>
+    <div class="plan-body">
+      <svg class="map" viewBox="0 0 600 520" role="img" aria-labelledby="mapC-t">
+        <title id="mapC-t">Plan C, side view: a tall cavern with a waterfall on the left, a basin at the bottom, ledges in the middle and the weir with the gate at the top right.</title>
+        <defs>
+          <pattern id="hatchC" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="var(--rock)"/><line x1="0" y1="0" x2="0" y2="9" stroke="var(--rule)" stroke-width="2.5"/></pattern>
+          <pattern id="waveC" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="var(--water)"/><path d="M0 5 Q4 2 8 5 T16 5" fill="none" stroke="var(--water-deep)" stroke-width="1.2"/></pattern>
+          <marker id="arrC" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--rust)"/></marker>
+        </defs>
+        <rect width="600" height="520" fill="url(#hatchC)"/>
+        <!-- the cavern's open space -->
+        <path d="M40 470 L40 120 C 60 60, 180 30, 320 34 C 460 38, 560 70, 566 130 L566 470 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="4"/>
+        <!-- weir at the top (left) and the falls -->
+        <rect x="40" y="96" width="120" height="16" fill="var(--rock)" stroke="var(--ink)" stroke-width="2"/>
+        <rect x="150" y="104" width="34" height="320" fill="var(--water)" stroke="var(--water-deep)" stroke-width="2"/>
+        <g stroke="var(--water-deep)" stroke-width="1.5"><line x1="158" y1="120" x2="158" y2="410"/><line x1="168" y1="110" x2="168" y2="414"/><line x1="176" y1="130" x2="176" y2="400"/></g>
+        <!-- basin -->
+        <rect x="40" y="420" width="300" height="50" fill="url(#waveC)" stroke="var(--ink)" stroke-width="2"/>
+        <rect x="340" y="438" width="226" height="32" fill="var(--rock)" stroke="var(--ink)" stroke-width="2"/>
+        <!-- wake room, bottom right -->
+        <rect x="470" y="388" width="80" height="50" fill="var(--sheet)" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="510" cy="416" r="6" fill="var(--rust)"/>
+        <!-- middle ledges -->
+        <g fill="var(--rock)" stroke="var(--ink)" stroke-width="2">
+          <rect x="250" y="330" width="90" height="14"/><rect x="380" y="300" width="100" height="14"/><rect x="480" y="252" width="86" height="14"/>
+          <rect x="300" y="236" width="80" height="14"/><rect x="210" y="200" width="60" height="14"/>
+        </g>
+        <!-- cave behind the falls (shield) -->
+        <rect x="70" y="250" width="80" height="54" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <path d="M110 268 l4 9 l10 1 l-8 6 l3 10 l-9 -5 l-9 5 l3 -10 l-8 -6 l10 -1 z" fill="var(--rust)"/>
+        <!-- chimney to the top -->
+        <g stroke="var(--ink)" stroke-width="5"><line x1="520" y1="110" x2="520" y2="244"/><line x1="550" y1="110" x2="550" y2="244"/></g>
+        <!-- top: the walk along the weir to the gate (right) -->
+        <rect x="300" y="96" width="266" height="16" fill="var(--rock)" stroke="var(--ink)" stroke-width="2"/>
+        <rect x="380" y="64" width="40" height="34" fill="var(--sheet)" stroke="var(--rust)" stroke-width="4"/>
+        <!-- spill slide: down from the top back to the basin, after the shield -->
+        <path d="M300 112 C 260 200, 230 320, 200 420" fill="none" stroke="var(--glow)" stroke-width="4" stroke-dasharray="2 6"/>
+        <!-- route -->
+        <path d="M480 416 L300 430 L290 336 L420 300 L520 252 L535 120 L410 100" fill="none" stroke="var(--rust)" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrC)"/>
+        <g font-size="15" font-weight="600" text-anchor="middle">
+          <g><circle cx="510" cy="370" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="510" y="375">1</text></g>
+          <g><circle cx="380" cy="420" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="380" y="425">2</text></g>
+          <g><circle cx="300" cy="316" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="300" y="321">3</text></g>
+          <g><circle cx="430" cy="282" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="430" y="287">4</text></g>
+          <g><circle cx="110" cy="236" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="110" y="241">5</text></g>
+          <g><circle cx="500" cy="176" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="500" y="181">6</text></g>
+          <g><circle cx="250" cy="300" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="250" y="305">7</text></g>
+          <g><circle cx="440" cy="80" r="13" fill="var(--sheet)" stroke="var(--rust)" stroke-width="2"/><text x="440" y="85">8</text></g>
+        </g>
+      </svg>
+      <ol class="key">
+        <li><div><b>The Deep Drain</b><span>He wakes at the bottom. Out of the drain, the first look is up: the falls, and the gate far above.</span></div></li>
+        <li><div><b>The basin shore</b> <span class="teach">sword · roll · swim</span><span>Roaches on the shore, the basin to swim, mice camped in the spray.</span></div></li>
+        <li><div><b>The first ledges</b> <span class="teach">jump · double jump · ledge grab</span><span>Up the cavern wall from ledge to ledge.</span></div></li>
+        <li><div><b>The gap</b> <span class="teach">long jump</span><span>A wide gap between ledges halfway up.</span></div></li>
+        <li><div><b>Behind the falls</b> <span class="teach">the shield · secret</span><span>A cave behind the waterfall, reached by a ledge only seen from above. The shield is there.</span></div></li>
+        <li><div><b>The chimney</b> <span class="teach">wall kick</span><span>The last climb to the top, between two walls.</span></div></li>
+        <li><div><b>The spill slide</b> <span class="teach">shield ride</span><span>From the top, ride the shield down the spill channel back to the basin. It's the fast way down, and the way to secrets low down.</span></div></li>
+        <li><div><b>The gate on the weir</b> <span class="teach">the way on</span><span>At the top, along the weir.</span></div></li>
+      </ol>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--paper)"></i>open cavern</span>
+      <span><i style="background:var(--rock)"></i>ledges and stone</span>
+      <span><i style="background:var(--water)"></i>water</span>
+      <span><i style="border:none;border-top:3px dotted var(--glow);height:0"></i>spill slide</span>
+      <span><i style="border:none;border-top:2px dashed var(--rust);height:0"></i>first way up</span>
+    </div>
+    <div class="plan-foot">
+      <div><span class="label">Atmosphere</span><p>The biggest single sight of the three: a roaring wall of water, mist, moss glowing in the spray, torches climbing the cavern wall like a path of lights.</p></div>
+      <div><span class="label">Why it works</span><p>A strong goal and a strong shape: up. Every height shows you how far you've come.</p></div>
+      <div><span class="label">The risk</span><p>A climb is a line, even with branches, and falls cost time. That's less open and less forgiving than a first level should be. It would make a great second level.</p></div>
+    </div>
+  </article>
+
+  <section class="verdict" id="verdict">
+    <span class="label">Which one</span>
+    <h2>Plan A, the Cistern</h2>
+    <p>It's the closest to what you described. One open space you take in at a glance, the goal in the middle of it the whole time, areas around it that each teach something, secrets in its walls, and the shield changing how you move through it the second time round. Plan B's mouse market and Plan C's big waterfall can both be folded into it: the market on the east terrace, a bigger outfall to the north-east.</p>
+    <ol class="next">
+      <li>You pick a plan, or mix parts (for example, A's bowl with C's waterfall).</li>
+      <li>I block it out in the game: the shapes and heights only, no dressing, so you can run, jump and fight through it on the TV and check the sizes feel right.</li>
+      <li>Then the dressing and the light, to the cutscene's standard: torches, moss, the outfall, the tower lit from inside.</li>
+      <li>Then the people, the creatures and the secrets.</li>
+    </ol>
+  </section>
+
+  <footer>Ratquest · the first level · layout mock-ups. Maps are to the idea, not to scale.</footer>
+</div>
