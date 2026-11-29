@@ -117,17 +117,126 @@ footer { margin-top: 2.5rem; color: var(--ink-2); font: 400 0.8rem/1.5 var(--mon
     </div>
   </section>
 
-  <nav class="plans" aria-label="The three plans">
-    <a href="#cistern" class="pick">A · The Cistern (recommended)</a>
+  <section class="kit">
+    <span class="label">The order, as of 29 November</span>
+    <p>"I want a Dark Souls type of introduction level that leads into a Mario 64 style big open level." So the game opens tight and dark, then lets you out:</p>
+    <div class="kitgrid">
+      <div class="kitbox"><h3>The intro</h3><p>The tunnel, the roaches, the Stag Knight's three blows. Black.</p></div>
+      <div class="kitbox"><h3>Level 1 · The Undercroft</h3><p>The Dark Souls opening. Small, dark, mostly one way. He gets his shield back and beats the first boss with half a sword. Drawn below.</p></div>
+      <div class="kitbox"><h3>Level 2 · The Cistern</h3><p>The Mario 64 open level (Plan A, further down). Coming out onto its rim after the cramped tunnels is the moment the game opens up.</p></div>
+    </div>
+  </section>
+
+  <nav class="plans" aria-label="The plans">
+    <a href="#undercroft" class="pick">Level 1 · The Undercroft</a>
+    <a href="#cistern" class="pick">Level 2 · The Cistern</a>
     <a href="#crossing" >B · The Four Drains</a>
     <a href="#falls">C · The Outfall</a>
-    <a href="#verdict">Which one</a>
+    <a href="#verdict">Next</a>
   </nav>
+
+  <!-- ============================================================ LEVEL 1 -->
+  <article class="plan" id="undercroft">
+    <div class="plan-head">
+      <span class="label tag">Level 1 · the Dark Souls opening</span>
+      <h2>The Undercroft</h2>
+      <p>He wakes in the Deep Drain with half a sword and nothing else. The way out is a short, dark run of connected spaces. Each one asks one new thing of him, and nothing is explained. Halfway along he finds his shield, washed down from the fight in the tunnel. At the end, in a webbed hall, the first boss: two Broodmothers and the roaches they call. Beyond them, a lever opens the shortcut back to where he woke, and a long climb leads up and out onto the Cistern's rim. Ten to fifteen minutes. One way in spirit, with a side room or two for the curious.</p>
+    </div>
+    <div class="plan-body">
+      <svg class="map" viewBox="0 0 600 720" role="img" aria-labelledby="mapL1-t">
+        <title id="mapL1-t">Level 1, top-down: the Deep Drain at the bottom left; a tunnel north, a shaft, a crawl, a flooded washout with the shield, the boss lair at the top, a shortcut gate back to the start, and the climb out.</title>
+        <defs>
+          <pattern id="hatchL" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="var(--rock)"/><line x1="0" y1="0" x2="0" y2="9" stroke="var(--rule)" stroke-width="2.5"/></pattern>
+          <pattern id="waveL" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="var(--water)"/><path d="M0 5 Q4 2 8 5 T16 5" fill="none" stroke="var(--water-deep)" stroke-width="1.2"/></pattern>
+          <marker id="arrL" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--rust)"/></marker>
+        </defs>
+        <rect width="600" height="720" fill="url(#hatchL)"/>
+        <!-- 1 the Deep Drain -->
+        <rect x="40" y="560" width="170" height="130" fill="var(--paper)" stroke="var(--ink)" stroke-width="4"/>
+        <circle cx="125" cy="640" r="6" fill="var(--rust)"/>
+        <!-- 2 the low drain, north out of it -->
+        <rect x="108" y="420" width="34" height="142" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="142" y="470" width="44" height="34" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+        <!-- the shortcut gate (seen from here, shut) on the drain's east wall -->
+        <rect x="206" y="610" width="12" height="40" fill="var(--rust)"/>
+        <rect x="218" y="616" width="160" height="28" fill="var(--paper)" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>
+        <!-- 3 the step well: a shaft, drawn as rising steps -->
+        <rect x="70" y="270" width="140" height="150" fill="var(--low)" stroke="var(--ink)" stroke-width="4"/>
+        <g fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"><rect x="84" y="388" width="34" height="18"/><rect x="128" y="360" width="30" height="18"/><rect x="168" y="330" width="28" height="18"/><rect x="124" y="300" width="30" height="18"/><rect x="82" y="282" width="30" height="16"/></g>
+        <!-- 4 the crawl, east along the top of the well, under a fallen pipe -->
+        <rect x="210" y="282" width="150" height="34" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="262" y="276" width="14" height="46" fill="var(--rock)" stroke="var(--ink)" stroke-width="2" transform="rotate(12 269 299)"/>
+        <g stroke="var(--rust)" stroke-width="3"><path d="M318 292 l9 9 M327 292 l-9 9"/><path d="M340 300 l9 9 M349 300 l-9 9"/></g>
+        <!-- crack wall secret off the crawl -->
+        <path d="M300 316 l-6 8 l6 6 l-6 8" fill="none" stroke="var(--rust)" stroke-width="3"/>
+        <rect x="270" y="340" width="56" height="44" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <!-- 5 the washout: a flooded cistern with the shield on a ledge -->
+        <rect x="360" y="230" width="190" height="200" fill="url(#waveL)" stroke="var(--ink)" stroke-width="4"/>
+        <rect x="360" y="230" width="190" height="40" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+        <rect x="470" y="380" width="80" height="50" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+        <path d="M512 392 l5 11 l12 1 l-9 8 l3 12 l-11 -6 l-11 6 l3 -12 l-9 -8 l12 -1 z" fill="var(--rust)"/>
+        <rect x="520" y="226" width="22" height="12" fill="var(--ink)"/>
+        <path d="M531 238 L531 300" stroke="var(--water-deep)" stroke-width="7"/>
+        <!-- 6 the climb from the washout north, to the lair's ledge -->
+        <rect x="380" y="150" width="34" height="82" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <!-- 7 the lair: round, webbed -->
+        <circle cx="300" cy="120" r="92" fill="var(--paper)" stroke="var(--ink)" stroke-width="5"/>
+        <g stroke="var(--ink-2)" stroke-width="1" fill="none"><path d="M226 66 l30 20 M226 66 l14 32 M226 66 l38 6"/><path d="M372 70 l-30 18 M372 70 l-12 32 M372 70 l-38 4"/></g>
+        <g fill="var(--rock)" stroke="var(--ink)" stroke-width="1.5"><rect x="240" y="56" width="16" height="16"/><rect x="344" y="56" width="16" height="16"/><rect x="240" y="168" width="16" height="16"/><rect x="344" y="168" width="16" height="16"/></g>
+        <g fill="none" stroke="var(--rust)" stroke-width="3"><circle cx="270" cy="104" r="12"/><circle cx="330" cy="104" r="12"/></g>
+        <!-- the ledge he comes in by, above the lair's floor -->
+        <path d="M370 160 A 92 92 0 0 0 388 104" fill="none" stroke="var(--moss)" stroke-width="7"/>
+        <!-- 8 lever and the way down to the shortcut; 9 the climb out -->
+        <rect x="208" y="150" width="34" height="250" fill="var(--paper)" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4" transform="translate(-170 0)"/>
+        <path d="M222 140 L60 140 L60 600 L40 600" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-dasharray="6 4"/>
+        <rect x="270" y="10" width="60" height="22" fill="var(--sheet)" stroke="var(--rust)" stroke-width="3"/>
+        <!-- route -->
+        <path d="M125 620 L125 430 L100 400 L180 340 L110 300 L220 300 L360 300 L420 330 L505 400 L500 300 L397 250 L397 170 L372 140 L300 120 L300 32" fill="none" stroke="var(--rust)" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrL)"/>
+        <g font-size="15" font-weight="600" text-anchor="middle">
+          <g><circle cx="80" cy="600" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="80" y="605">1</text></g>
+          <g><circle cx="168" cy="450" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="168" y="455">2</text></g>
+          <g><circle cx="190" cy="400" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="190" y="405">3</text></g>
+          <g><circle cx="242" cy="262" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="242" y="267">4</text></g>
+          <g><circle cx="298" cy="400" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="298" y="405">5</text></g>
+          <g><circle cx="440" cy="454" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="440" y="459">6</text></g>
+          <g><circle cx="432" cy="190" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="432" y="195">7</text></g>
+          <g><circle cx="300" cy="150" r="13" fill="var(--sheet)" stroke="var(--rust)" stroke-width="2"/><text x="300" y="155">8</text></g>
+          <g><circle cx="300" cy="630" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/><text x="300" y="635">9</text></g>
+          <g><circle cx="360" cy="22" r="13" fill="var(--sheet)" stroke="var(--rust)" stroke-width="2"/><text x="360" y="27">10</text></g>
+        </g>
+      </svg>
+      <ol class="key">
+        <li><div><b>The Deep Drain</b> <span class="teach">waking</span><span>Where he wakes: face down, the hilt by his paw, the head rub. One way out, a low drain to the north. A barred gate in the east wall that won't open from this side. (That's the shortcut, for later.)</span></div></li>
+        <li><div><b>The low drain</b> <span class="teach">sword · lock-on</span><span>A narrow, torch-lit tunnel and one roach. With half a sword it takes a lot of hits, and he learns that fast. A side niche holds the first crumbs.</span></div></li>
+        <li><div><b>The step well</b> <span class="teach">jump · double jump · ledge grab</span><span>A dripping shaft where the stairs have fallen away. Broken steps up the walls, a ledge to catch and climb.</span></div></li>
+        <li><div><b>The crawl</b> <span class="teach">roll</span><span>Along the top, a fallen pipe low across the way: roll under it. On the far side, two roaches. Rolling is how he gets through them with half a sword.</span></div></li>
+        <li><div><b>A cracked wall</b> <span class="teach">lift and throw · secret</span><span>In the crawl, a cracked wall, and a loose stone to throw at it. Behind it, a small room and a relic. For the curious.</span></div></li>
+        <li><div><b>The washout: his shield</b> <span class="teach">swim · guard</span><span>A flooded cistern where an outfall dumps what the sewer carries down. On a ledge across the water lies his shield, washed down from the fight in the tunnel. He swims to it and climbs up. As he takes it, a roach comes at him out of the water. Guarding is the answer, and he learns it there.</span></div></li>
+        <li><div><b>The climb to the lair</b> <span class="teach">wall kick</span><span>A narrow chimney out of the washout. Kick up between the walls to a ledge that looks down into the lair.</span></div></li>
+        <li><div><b>The lair: the first boss</b> <span class="teach">everything so far</span><span>A round, webbed hall. He drops in from the ledge, and the way back is above him. Two Broodmothers, each three times a roach's strength. Each calls two roaches to her side whenever none of hers are left fighting. He has half a sword and his shield. (This fight is built: it's the FIRST BOSS door in the Hall.)</span></div></li>
+        <li><div><b>The shortcut</b> <span class="teach">a way back</span><span>Beyond the lair, a lever. It opens the barred gate he saw when he woke, so the Deep Drain and the lair are now one short walk apart. If he dies on what comes next, he isn't sent back through everything.</span></div></li>
+        <li><div><b>The climb out</b> <span class="teach">the way on</span><span>A long climb up out of the dark, toward the sound of falling water. At the top, the Cistern's rim, and the open level begins.</span></div></li>
+      </ol>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--paper)"></i>floor</span>
+      <span><i style="background:var(--low)"></i>a shaft (he climbs it)</span>
+      <span><i style="background:var(--water)"></i>slime water</span>
+      <span><i style="border:none;border-top:3px solid var(--moss);height:0"></i>ledge into the lair</span>
+      <span><i style="border:1.5px dashed var(--ink-2);background:none"></i>secret / opened later</span>
+      <span><i style="border:none;border-top:2px dashed var(--rust);height:0"></i>the way through</span>
+    </div>
+    <div class="plan-foot">
+      <div><span class="label">Atmosphere</span><p>Darker than anything after it. Torches few and far between, glowing moss for most of the light. The washout lit green from the water. The lair's webs catch the torchlight. Sound does a lot of the work: dripping, the outfall, roaches somewhere ahead.</p></div>
+      <div><span class="label">Why it works</span><p>It's the Dark Souls opening in shape: woken in the dark, half-armed, taught by doing, one hard fight, a shortcut home. Getting the shield back is the turning point, and it ties straight back to the intro.</p></div>
+      <div><span class="label">To decide</span><p>Whether the ledge into the lair gives a free opening blow: a jump-stab onto one spider as he drops in, like the first boss in Dark Souls. That's my suggestion, but it's your call.</p></div>
+    </div>
+  </article>
 
   <!-- ============================================================ A -->
   <article class="plan" id="cistern">
     <div class="plan-head">
-      <span class="label tag">Plan A · recommended</span>
+      <span class="label tag">Level 2 · the open level (was Plan A)</span>
       <h2>The Cistern</h2>
       <p>One enormous round cistern, like a stadium sunk into the sewers. He comes out of the Deep Drain onto its rim and sees the whole thing at once: terraces stepping down to a dark pool, and in the middle of the pool, on an island, the Sluice Tower with its sealed gate. That's the castle. Everything else sits around the bowl, so from almost anywhere you can see where you've been and where you haven't.</p>
     </div>
@@ -397,14 +506,14 @@ footer { margin-top: 2.5rem; color: var(--ink-2); font: 400 0.8rem/1.5 var(--mon
   </article>
 
   <section class="verdict" id="verdict">
-    <span class="label">Which one</span>
-    <h2>Plan A, the Cistern</h2>
-    <p>It's the closest to what you described. One open space you take in at a glance, the goal in the middle of it the whole time, areas around it that each teach something, secrets in its walls, and the shield changing how you move through it the second time round. Plan B's mouse market and Plan C's big waterfall can both be folded into it: the market on the east terrace, a bigger outfall to the north-east.</p>
+    <span class="label">Next</span>
+    <h2>The Undercroft, then the Cistern</h2>
+    <p>Level 1 is the Undercroft, the dark opening that ends with the two Broodmothers. Level 2 is the Cistern, the open level it climbs out into. Since he already has his shield by Level 2, the Cistern's drowned chapel can hold something new instead (a better sword, or the way to the tower). Plans B and C stay on file for later levels: the Four Drains' market and the Outfall's great waterfall are both good places to come back to.</p>
     <ol class="next">
-      <li>You pick a plan, or mix parts (for example, A's bowl with C's waterfall).</li>
-      <li>I block it out in the game: the shapes and heights only, no dressing, so you can run, jump and fight through it on the TV and check the sizes feel right.</li>
-      <li>Then the dressing and the light, to the cutscene's standard: torches, moss, the outfall, the tower lit from inside.</li>
-      <li>Then the people, the creatures and the secrets.</li>
+      <li>You try the first boss in the Hall (the FIRST BOSS door) and say whether it's too hard, too easy or about right.</li>
+      <li>You say yes to the Undercroft's shape, or move things around.</li>
+      <li>I block it out in the game: shapes and heights only, so you can run through it on the TV and check the sizes.</li>
+      <li>Then the dressing and the light, then the creatures and the secrets. Then the Cistern.</li>
     </ol>
   </section>
 
