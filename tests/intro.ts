@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { INTRO, INTRO_LAST_BLOW } from '../src/cutscene/intro';
 import { checkCutscene, compileCutscene, sampleCutscene } from '../src/cutscene/cutscene';
 import { CutStage } from '../src/cutscene/stage';
-import { TUNNEL, INTRO_ID } from '../src/levels/intro';
+import { SET, SPARK_PILLAR, INTRO_ID } from '../src/levels/intro';
 import { levelById } from '../src/levels/levels';
 
 let failures = 0;
@@ -27,7 +27,7 @@ const at = (t: number) => sampleCutscene(sc, t);
 check('it comes up out of black', at(0).black > 0.99 && at(3).black < 0.01);
 check('he walks in with his shield on his back and his sword sheathed', !at(1).cast.knight.kit.armed && at(1).cast.knight.kit.shield && !at(1).cast.knight.kit.broken);
 check('he draws before the fight', at(11.3).cast.knight.kit.armed);
-check('both roaches are dead before the Stag Knight comes', at(15.5).cast.roachA.act === 'dead' && at(15.5).cast.roachB.act === 'dead' && !at(15.0).cast.stag.visible);
+check('both roaches are dead before the Stag Knight comes (it sets off, far back in the fog, a moment before)', at(15.5).cast.roachA.act === 'dead' && at(15.5).cast.roachB.act === 'dead' && !at(14.5).cast.stag.visible);
 check('THE FIRST BLOW takes his shield', at(20.4).cast.knight.kit.shield && !at(20.6).cast.knight.kit.shield && at(20.7).props.shield.visible);
 check('THE SECOND snaps his sword', !at(23.2).cast.knight.kit.broken && at(23.4).cast.knight.kit.broken && at(23.5).props.blade.visible);
 check('THE THIRD: black', at(INTRO_LAST_BLOW - 0.05).black < 0.01 && at(INTRO_LAST_BLOW + 0.05).black > 0.99 && at(INTRO.length).black > 0.99);
@@ -59,6 +59,8 @@ const note = (what: string, v: number, t: number, low = true): void => {
   if (!w || (low ? v < w.v : v > w.v)) worst[what] = { v, t };
 };
 const sword = (n: string): boolean => /blade|sword|bladeTip/i.test(n);
+const inPillar = (v: THREE.Vector3): boolean => v.x > SPARK_PILLAR.x0 + 0.04 && v.x < SPARK_PILLAR.x1 - 0.04 && v.z > SPARK_PILLAR.z0 + 0.04 && v.z < SPARK_PILLAR.z1 - 0.04 && v.y < SET.height;
+let inside = '';
 for (let i = 0; i <= Math.round(INTRO.length / DT); i++) {
   const t = i * DT;
   const f = sampleCutscene(sc, t);
@@ -73,6 +75,7 @@ for (let i = 0; i <= Math.round(INTRO.length / DT); i++) {
       note(`${name} nearest the west wall`, v.x, t);
     }
     if (name === 'knight') for (const v of pts(p.root, sword)) note('knight (not his sword) east-most', v.x, t, false);
+    if (!inside && pts(p.root).some(inPillar)) inside = `${name} at ${t.toFixed(2)} s`;
   }
 }
 const blade = stage.props.blade;
@@ -82,9 +85,10 @@ const fmt = (w: { v: number; t: number }): string => `${w.v.toFixed(3)} at ${w.t
 check('the knight never goes into the floor (a toe planted as he walks, as in the game, a hair)', worst['knight lowest'].v > -0.04, fmt(worst['knight lowest']));
 check('the roaches never go into the floor while alive (their feet stand a hair in it, as in the game)', worst['roachA lowest'].v > -0.05 && worst['roachB lowest'].v > -0.05, `${fmt(worst['roachA lowest'])}, ${fmt(worst['roachB lowest'])}`);
 check('the Stag Knight never goes further into the floor than its own feet stand in the game (0.15) and its hammer strikes', worst['stag lowest'].v > -0.18, fmt(worst['stag lowest']));
-check('nobody goes into the west wall (his sword only touches it, striking sparks)', ['knight', 'roachA', 'roachB', 'stag'].every((n) => worst[`${n} nearest the west wall`].v > -TUNNEL.HX - 0.06), ['knight', 'roachA', 'roachB', 'stag'].map((n) => `${n} ${fmt(worst[`${n} nearest the west wall`])}`).join(', '));
-check('the knight stays on the walkway, out of the water', worst['knight (not his sword) east-most'].v < TUNNEL.WALK_EDGE, fmt(worst['knight (not his sword) east-most']));
-check('the snapped blade comes to rest ON the walkway', restLow > -0.02 && restLow < 0.12 && Math.max(...rest.map((v) => v.x)) < TUNNEL.WALK_EDGE, restLow.toFixed(3));
+check('nobody goes into the chamber\'s west wall', ['knight', 'roachA', 'roachB', 'stag'].every((n) => worst[`${n} nearest the west wall`].v > -SET.CHAMBER_HX - 0.06), ['knight', 'roachA', 'roachB', 'stag'].map((n) => `${n} ${fmt(worst[`${n} nearest the west wall`])}`).join(', '));
+check('the knight stays on the walkway, out of the water', worst['knight (not his sword) east-most'].v < SET.WALK_EDGE, fmt(worst['knight (not his sword) east-most']));
+check('nobody goes into the pillar his sword strikes sparks from', !inside, inside);
+check('the snapped blade comes to rest ON the walkway', restLow > -0.02 && restLow < 0.12 && Math.max(...rest.map((v) => v.x)) < SET.WALK_EDGE, restLow.toFixed(3));
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll intro checks passed.');
 if (failures) process.exitCode = 1;
