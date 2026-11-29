@@ -147,6 +147,8 @@ export interface Foe {
    * sets it while he is locked on to another: the ones waiting go to his sides, where the lock does not look.
    */
   flank?: number | null;
+  /** How far off it waits while it waits its turn (a boss fight's ring: director.ts); null for its own distance. */
+  standOff?: number | null;
   /** It is DOWN for a moment in a way that is not one of its states by name (a roach on its back, a toad winded, after a perfect guard): it can be picked up. */
   readonly down?: boolean;
   takeHit(damage: number, fromX: number, fromZ: number, how?: HitHow, part?: number): boolean;

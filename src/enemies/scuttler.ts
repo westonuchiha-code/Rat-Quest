@@ -51,6 +51,8 @@ export class Scuttler {
   /** Set by the director: whether it may start an attack now. Alone, it always may. */
   mayAttack = true;
   flank: number | null = null;
+  /** How far off it waits its turn, where the director says (a boss fight's ring); null: arm's length, as ever. */
+  standOff: number | null = null;
   /** Random numbers, 0..1. Tests swap this for something fixed. */
   rng: () => number = Math.random;
   private circleDir = 1;
@@ -239,7 +241,7 @@ export class Scuttler {
           this.hopCooldown = S.hopBack.cooldown;
           break;
         }
-        if (dist > S.engageRange * 1.5) {
+        if (dist > Math.max(S.engageRange * 1.5, (this.standOff ?? 0) + 1.5)) {
           this.mode = 'approach';
           break;
         }
@@ -251,7 +253,7 @@ export class Scuttler {
           break;
         }
         // Sideways round him, drifting in or out to keep its distance.
-        const drift = Math.max(-1, Math.min(1, (dist - S.circleRadius) * 1.6));
+        const drift = Math.max(-1, Math.min(1, (dist - (this.standOff ?? S.circleRadius)) * 1.6));
         // Told where to wait (he is locked on to another): round to that side by the short way, and hold there.
         let side = this.circleDir;
         // It hurries: the one he is fighting is circling too, and a place that moves away as fast as it is chased is never reached.

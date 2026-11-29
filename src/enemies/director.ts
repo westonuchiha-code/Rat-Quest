@@ -28,6 +28,19 @@ export const DIRECTOR = {
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
+ * A FIGHT THAT IS CHOREOGRAPHED (a boss and those it calls: the first boss, 2026-11-29: "these enemies sort of have
+ * to work together a little bit they can't just all pile on the main character immediately because it's going to
+ * cause a lot of issues"). `most`: never more than this many at him at once, however big the crowd. `gap`: the breath
+ * between one attack starting and the next. `ring`: those waiting their turn keep this far off, spread round him from
+ * whoever is fighting him (or from the boss), instead of crowding at arm's length.
+ */
+export interface FightRules {
+  most?: number;
+  gap?: number;
+  ring?: number;
+}
+
+/**
  * Which way round him a creature should step to reach the place the director gave it (`Foe.flank`), and how hard:
  * from -most to most, 0 when it is there or has no place. `toPlayer` is its bearing to him (atan2(dx, dz)). The sign
  * is a circle's `circleDir`: the step is (cos(toPlayer), -sin(toPlayer)) times this.
@@ -44,23 +57,27 @@ export class Director {
 
   /** `locked`: the one the rat is locked on to, if any. It has first claim on the next attack, and waits a shorter breath for it. */
   /** `duel` (the sewers): while he is locked on to one, never two at him at once, however big the crowd. */
-  update(dt: number, foes: Foe[], px: number, pz: number, locked: Foe | null = null, duel = false): void {
+  update(dt: number, foes: Foe[], px: number, pz: number, locked: Foe | null = null, duel = false, rules: FightRules | null = null): void {
     this.cool = Math.max(0, this.cool - dt);
     const takers = foes.filter((e) => e.alive && e.ready !== undefined && Math.hypot(e.x - px, e.z - pz) < DIRECTOR.range);
     const attacking = takers.filter((e) => e.attacking).length;
     // Each new attack starts the breath before the next.
-    if (attacking > this.wasAttacking) this.cool = DIRECTOR.gap;
+    if (attacking > this.wasAttacking) this.cool = rules?.gap ?? DIRECTOR.gap;
     this.wasAttacking = attacking;
     for (const e of foes) if (e.mayAttack !== undefined) e.mayAttack = false;
-    this.flank(takers, px, pz, locked);
+    // (In a choreographed fight the waiting ones are spread round him from whoever is at him, or from the boss, whether
+    // or not he is locked on; and they wait out at the ring.)
+    const lead = rules?.ring ? locked ?? takers.find((e) => e.attacking) ?? takers.find((e) => e.immovable) ?? null : locked;
+    this.flank(takers, px, pz, lead);
+    if (rules?.ring) for (const e of takers) if (e.standOff !== undefined) e.standOff = e.attacking ? null : rules.ring;
     // Far from the rat nobody is taking turns: an enemy on its own patch does as it likes.
     for (const e of foes) if (e.alive && e.ready !== undefined && !takers.includes(e)) e.mayAttack = true;
     const lockedIn = !!locked && takers.includes(locked);
-    const slots = (takers.length >= DIRECTOR.crowd && !(duel && lockedIn) ? 2 : 1) - attacking;
+    const slots = Math.min(rules?.most ?? 9, takers.length >= DIRECTOR.crowd && !(duel && lockedIn) ? 2 : 1) - attacking;
     if (slots <= 0) return;
     // The one he is locked on to goes first if it is ready, however near the others are, and after a shorter breath.
     if (locked && locked.ready && takers.includes(locked)) {
-      if (this.cool <= DIRECTOR.gap - DIRECTOR.lockedGap) locked.mayAttack = true;
+      if (this.cool <= (rules?.gap ?? DIRECTOR.gap) - DIRECTOR.lockedGap) locked.mayAttack = true;
       return;
     }
     if (this.cool > 0) return;

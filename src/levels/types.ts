@@ -117,6 +117,8 @@ export interface LevelDef {
    * game will have it: the first boss with the broken sword and the shield).
    */
   kit?: Partial<Record<'helmet' | 'sword' | 'shield' | 'scarf', string>>;
+  /** How the fight here is choreographed (enemies/director.ts FightRules): how many at him at once, the breath between, the ring the rest wait at. */
+  fight?: { most?: number; gap?: number; ring?: number };
   /** Its own ambient sound (audio/ambience.ts, WORLD_SOUND), instead of its theme's. */
   sound?: string;
   /** Colour of the fog and the far dark. Default: the sewer's. */

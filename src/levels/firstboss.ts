@@ -8,9 +8,14 @@
  * any fighting for it ... He should have to find his shield and fight with the broken sword during this first boss
  * battle, the Broken Sword does half the damage of a normal sword."
  *
- * So: two Broodmothers, each with a roach's health three times over; each calls two roaches to her side whenever none
- * she called are left (EnemySpec.summons); and he fights them with the broken sword and his shield (LevelDef.kit). Their
- * lair: a dark round chamber of the sewers, webbed, lit by torches and moss.
+ * Then (the same day): "let's only use one brood mother because that two of them seems excessive and make her be able
+ * to spawn four cockroaches ... these enemies sort of have to work together a little bit they can't just all pile on
+ * the main character immediately".
+ *
+ * So: one Broodmother, with a roach's health three times over, who calls four roaches to her side whenever none she
+ * called are left (EnemySpec.summons); he fights them with the broken sword and his shield (LevelDef.kit); and the
+ * fight is choreographed (LevelDef.fight): one at him at a time, a breath between, the rest waiting in a ring round him
+ * out of reach until it is their turn. Her lair: a dark round chamber of the sewers, webbed, lit by torches and moss.
  */
 import { compileCustom, type CustomLevel, type Piece } from './custom';
 import type { EnemySpec, LevelDef } from './types';
@@ -18,15 +23,18 @@ import { TUNING } from '../data/tuning';
 
 export const FIRST_BOSS_ID = 'broodpit';
 const H = 12;
-/** Where the two of them wait (facing the way in), and how much health each has. */
-export const FIRST_BOSS = { at: [{ x: -4.5, z: -5 }, { x: 4.5, z: -5 }], hp: () => TUNING.scuttler.hp * 3, name: 'The Broodmothers' } as const;
+/**
+ * Where she waits (facing the way in), her health, the roaches she calls, and how the fight is choreographed: one at
+ * him at a time, a breath between, the rest waiting in a ring round him (enemies/director.ts FightRules).
+ */
+export const FIRST_BOSS = { at: { x: 0, z: -5 }, hp: () => TUNING.scuttler.hp * 3, name: 'The Broodmother', calls: 4, fight: { most: 1, gap: 1.1, ring: 4.4 } } as const;
 
 const at = (t: Piece['t'], x: number, z: number, top = 0, extra: Partial<Piece> = {}): Piece => ({ t, x0: x, z0: z, x1: x, z1: z, top, ...extra });
 const box = (t: Piece['t'], x0: number, z0: number, x1: number, z1: number, top: number, extra: Partial<Piece> = {}): Piece => ({ t, x0, z0, x1, z1, top, ...extra });
 
 const lair: CustomLevel = {
-  name: 'Boss Room: The Broodmothers',
-  blurb: 'The first boss by itself: two spiders and the roaches they call, fought with the broken sword and the shield.',
+  name: 'Boss Room: The Broodmother',
+  blurb: 'The first boss by itself: the Broodmother and the four roaches she calls, fought with the broken sword and the shield.',
   theme: 'sewer',
   music: 'pump',
   width: H * 2, depth: H * 2, wallHeight: 8,
@@ -59,7 +67,7 @@ const LICHENS: Array<[number, number, number, number, number]> = [[-6, 0, 3, 0.4
 export function firstBoss(): LevelDef {
   const def = compileCustom(lair, FIRST_BOSS_ID);
   const whole = { x0: -H + 1.2, x1: H - 1.2, z0: -H + 1.2, z1: H - 1.2 };
-  const enemies: EnemySpec[] = FIRST_BOSS.at.map((p) => ({ type: 'brood', x: p.x, z: p.z, y: 0, facing: 0, hp: FIRST_BOSS.hp(), name: FIRST_BOSS.name, summons: { count: 2 }, arena: whole, respawn: false }));
+  const enemies: EnemySpec[] = [{ type: 'brood', x: FIRST_BOSS.at.x, z: FIRST_BOSS.at.z, y: 0, facing: 0, hp: FIRST_BOSS.hp(), name: FIRST_BOSS.name, summons: { count: FIRST_BOSS.calls }, arena: whole, respawn: false }];
   const decor = [...def.decor];
   for (const [x, y, z, yaw, size, threads, light] of CLUMPS) decor.push({ kind: 'moss', x, y, z, yaw, size, color: MOSS, threads, light });
   for (const [x, y, z, yaw, size] of LICHENS) decor.push({ kind: 'moss', x, y, z, yaw, size, color: LICHEN, flat: true });
@@ -67,7 +75,8 @@ export function firstBoss(): LevelDef {
     ...def,
     decor,
     enemies,
-    goals: [{ type: 'defeat', label: 'Beat the Broodmothers' }],
+    goals: [{ type: 'defeat', label: 'Beat the Broodmother' }],
+    fight: { ...FIRST_BOSS.fight },
     kit: { sword: 'brokenSword', shield: 'ratShield' },
     ambient: 0.66,
     fog: 0x050807,
