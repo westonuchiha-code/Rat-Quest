@@ -8,6 +8,8 @@ import type { Crate } from '../world/crates';
 
 /** What happened this tick, for effects: hit-stop, flashes, camera shake. */
 export interface CombatEvents {
+  /** The launcher threw this one up. */
+  launched?: Foe | null;
   enemyHit: Foe | null;
   enemyKilled: boolean;
   playerResult: HitResult | null;
@@ -95,7 +97,9 @@ export function resolveCombat(player: PlayerController, enemies: Foe[], events: 
           // (THE RIPOSTE: on the creature he has just turned with a perfect guard, where the place has it.)
           const rip = Math.min(player.takeRiposte(e), e.riposteMax ?? Infinity);
           if (rip > 1) events.riposte = true;
-          if (e.takeHit(clip.damage * player.gear.damage * player.feel.fight.dealt * rip, p.x, p.z, 'sword', part)) events.enemyKilled = true;
+          // (THE LAUNCHER: a light creature goes up, before the blow lands, so a blow that kills it leaves it to fall.)
+          if (player.launching && e.launchUp?.(TUNING.launcher.height)) events.launched = e;
+          if (e.takeHit(clip.damage * player.swingScale * player.gear.damage * player.feel.fight.dealt * rip, p.x, p.z, 'sword', part)) events.enemyKilled = true;
         }
       }
     }
@@ -123,6 +127,8 @@ export function resolveCombat(player: PlayerController, enemies: Foe[], events: 
         damage = P.shockDamage;
         how = 'shock';
       }
+      // (A ground pound from a short height, guard held, is for floors and crates: creatures take little of it.)
+      if (!player.plungeHigh) damage *= P.low;
       if (damage > 0) {
         e.lastSwing = player.swingId;
         if (e.deflects?.(p.x, p.z, how, part)) events.glanced = e;

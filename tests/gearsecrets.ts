@@ -22,6 +22,11 @@ import { cisternWorks } from '../src/levels/cisternHalls';
 import { LEVELS } from '../src/levels/levels';
 import type { LevelDef } from '../src/levels/types';
 
+// (These check what a PLUNGE does once made; since 2026-11-30 one is made only over a real drop, or with guard held
+// (tests/airattack.ts). Here, any height will do.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
+
 const DT = 1 / 60;
 const TAKE = 1.1; // how close he must be to a wedge to take it (main.ts)
 let failures = 0;

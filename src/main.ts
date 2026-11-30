@@ -21,7 +21,7 @@ import { makePlayable, PLAYABLE, type Playable, type PlayableView } from './play
 import type { CritterEvents } from './player/critters/base';
 import type { PatronLook } from './npc/patrons';
 import { KNIGHT } from './npc/portrait';
-import { ATTACK_CLIPS, WAKE_GRAB, WAKE_UP } from './player/animations';
+import { WAKE_GRAB, WAKE_UP } from './player/animations';
 import { placeHilt } from './player/wakeHilt';
 import { Scuttler, ScuttlerState } from './enemies/scuttler';
 import { GRIM, Grimsqueak } from './enemies/grimsqueak';
@@ -5185,6 +5185,7 @@ function startGame(): void {
       armed: player.armed,
       stowProgress: player.stowProgress,
       plungeStage: player.plungeStage,
+      launch: player.launching,
       ledge: player.ledge,
       hangTime: player.hangTime,
       climbProgress: player.climbProgress,
@@ -5237,7 +5238,7 @@ function startGame(): void {
 
     // Sword ribbon during the fast part of a swing.
     rat.getBlade(bladeBase, bladeTip);
-    const clip = ATTACK_CLIPS[player.comboStep];
+    const clip = player.attackClip;
     const swinging = (player.state === 'attack' || player.riding) && player.attackTime > clip.activeStart - 0.05 && player.attackTime < clip.activeEnd + 0.05;
     trail.update(animDt, swinging && animDt > 0, bladeBase, bladeTip);
 

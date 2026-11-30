@@ -135,6 +135,25 @@ export class Scuttler {
     return false;
   }
 
+  /**
+   * THROWN UP by the launcher (TUNING.launcher): it goes straight up and comes down where it was, legs going, able to do
+   * nothing until it lands; then it lies on its back a moment. Once only, until it is down again.
+   */
+  launchUp(height: number): boolean {
+    if (!this.alive || this.air > 0) return false;
+    this.groundY = this.y;
+    this.vy = Math.sqrt(2 * TUNING.physics.gravity * height);
+    this.air = 0.001;
+    this.velX = 0;
+    this.velZ = 0;
+    this.enter('stagger');
+    return true;
+  }
+  /** How high it is off the floor, thrown up; how fast it is going up; the floor it left. */
+  air = 0;
+  private vy = 0;
+  private groundY = 0;
+
   /** Its lunge landed (on the rat or on his shield), so the bite is used up. A block leaves it open for longer. */
   /** Flipped on its back by a perfect guard, for as long as that lasts: it can be picked up (world/lifting.ts). */
   private onBack = false;
@@ -188,6 +207,26 @@ export class Scuttler {
     this.poise.tick(dt);
     this.age += dt;
     this.hopCooldown = Math.max(0, this.hopCooldown - dt);
+
+    // IN THE AIR, thrown up: nothing but up and down again. Landed: on its back for a moment (and dead, it falls too).
+    if (this.air > 0) {
+      this.vy -= TUNING.physics.gravity * dt;
+      this.air += this.vy * dt;
+      if (this.air <= 0) {
+        this.air = 0;
+        this.vy = 0;
+        this.y = this.groundY;
+        if (this.alive) {
+          this.onBack = true;
+          this.recoverTime = TUNING.launcher.down;
+          this.enter('recover');
+        }
+      } else {
+        this.y = this.groundY + this.air;
+        if (this.alive) this.stateTime = 0;
+      }
+      return;
+    }
 
     const dx = playerX - this.x;
     const dz = playerZ - this.z;

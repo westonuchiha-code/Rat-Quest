@@ -26,6 +26,11 @@ import { Scuttler } from '../src/enemies/scuttler';
 import { resolveCombat, type CombatEvents } from '../src/combat/combat';
 import type { LevelDef } from '../src/levels/types';
 
+// (The platform room's stomp is a PLUNGE; since 2026-11-30 one is made only over a real drop, or with guard held
+// (tests/airattack.ts). Here, any height will do.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
+
 let failures = 0;
 function check(name: string, ok: boolean, detail = ''): void {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);

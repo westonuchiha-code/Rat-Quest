@@ -160,14 +160,15 @@ const east = new THREE.Vector3(1, 0, 0);
   check('combo returns to idle when finished', p.state !== 'attack' && p.comboStep === 0, `state=${p.state} step=${p.comboStep}`);
 }
 
-// 10. Guard: holding the shield up sets the guard state, and attack is blocked while guarding.
+// 10. Guard: holding the shield up sets the guard state; attack while guarding is the launcher.
 {
   const p = makePlayer(0, 0, 12);
   run(p, 10, still);
   p.update(DT, input({ guardHeld: true }), chamber.colliders);
   check('holding guard sets guard state', p.state === 'guard' && p.guarding, `state=${p.state}`);
   p.update(DT, input({ guardHeld: true, attackPressed: true }), chamber.colliders);
-  check('attack is blocked while guarding', p.state !== 'attack', `state=${p.state}`);
+  // (Since 2026-11-30 attack while guarding is not blocked: it is the LAUNCHER, a swing of its own. tests/airattack.ts.)
+  check('attack while guarding is the launcher, not a combo swing', p.state === 'attack' && p.launching && !p.guarding, `state=${p.state}`);
 }
 
 // 11. Roll: with a direction held, the rat rolls that way and turns to face it, even if he was facing elsewhere.

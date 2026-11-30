@@ -147,6 +147,8 @@ export interface Foe {
    * sets it while he is locked on to another: the ones waiting go to his sides, where the lock does not look.
    */
   flank?: number | null;
+  /** The launcher caught it: up it goes (a light creature; heavy ones have no `launch`). False if it cannot be (already in the air). */
+  launchUp?(height: number): boolean;
   /** How far off it waits while it waits its turn (a boss fight's ring: director.ts); null for its own distance. */
   standOff?: number | null;
   /** It is DOWN for a moment in a way that is not one of its states by name (a roach on its back, a toad winded, after a perfect guard): it can be picked up. */

@@ -6,6 +6,12 @@ import { CombatEvents, resolveCombat } from '../src/combat/combat';
 import { Debris } from '../src/world/debris';
 import { sfx } from '../src/audio/synth';
 import { buildChamber } from '../src/world/chamber';
+import { TUNING } from '../src/data/tuning';
+
+// (These check what a PLUNGE does once made; since 2026-11-30 one is made only over a real drop, or with guard held
+// (tests/airattack.ts). Here, any height will do.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
 
 const DT = 1 / 60;
 let failures = 0;

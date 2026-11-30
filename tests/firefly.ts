@@ -25,6 +25,11 @@ import { STICKERS } from '../src/data/stickers';
 import { stickerIcon } from '../src/ui/icons';
 import { GoalTracker } from '../src/levels/goals';
 
+// (These check what a PLUNGE does once made; since 2026-11-30 one is made only over a real drop, or with guard held
+// (tests/airattack.ts). Here, any height will do.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
+
 const DT = 1 / 60;
 const F = FIREFLY;
 let failures = 0;

@@ -11,6 +11,12 @@ import { compileCustom } from '../src/levels/custom';
 import { YARD, STAGE, NOOK, RACE } from '../src/levels/breakyard';
 import { SFX_NAMES, sfx } from '../src/audio/synth';
 import { topAt } from '../src/world/collision';
+import { TUNING } from '../src/data/tuning';
+
+// (These check what a PLUNGE does once made; since 2026-11-30 one is made only over a real drop, or with guard held
+// (tests/airattack.ts). Here, any height will do.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = ''): void {

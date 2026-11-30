@@ -36,6 +36,11 @@ import { buildChamber, PILLAR_LIP } from '../src/world/chamber';
 import { TUNING } from '../src/data/tuning';
 import type { NpcKind } from '../src/npc/npc';
 
+// (These check what a PLUNGE does once made; since 2026-11-30 one is made only over a real drop, or with guard held
+// (tests/airattack.ts). Here, any height will do.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
+
 const DT = 1 / 60;
 let failures = 0;
 function check(name: string, ok: boolean, detail = ''): void {

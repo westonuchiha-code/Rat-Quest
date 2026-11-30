@@ -296,6 +296,57 @@ export const ATTACK_CLIPS: Clip[] = [
   },
 ];
 
+/**
+ * THE LAUNCHER (guard + attack, 2026-11-30: "a move that knocks characters up in the air to about a single jump height
+ * so he could knock a cockroach up in the air jump once and then attack him in the air a couple of times"): low, the
+ * blade swept from the floor up past his head. It throws a light creature up (combat.ts); a heavy one it only hits.
+ * A slower swing than the first of the combo, with no chain from it: using it is a commitment.
+ */
+export const LAUNCH_CLIP: Clip = {
+  duration: 0.62,
+  activeStart: 0.2,
+  activeEnd: 0.32,
+  chainAt: 0.62,
+  lunge: { from: 0.1, to: 0.2, speed: 2.2 },
+  damage: 1,
+  reach: 1.15,
+  arc: 1.0,
+  keys: [
+    { t: 0, pose: STANCE },
+    {
+      // Down: crouched, the blade low and forward by his feet.
+      t: 0.14,
+      pose: {
+        hipPos: [0, -0.15, 0.08], hips: [0.28, 0, 0], chest: [0.62, 0, 0], head: [-0.45, 0, 0],
+        armS: [-0.5, 0.1, -0.15], elbowS: -0.05, wrist: [1.5, 0, 0],
+        armH: [0.5, 0, 0.5], elbowH: -0.8,
+        footS: [-0.12, 0, -0.14], footH: [0.12, 0, 0.2], tail: [0.7, 0, 0.15],
+      },
+    },
+    {
+      // Up through it: rising, the blade passing his chest.
+      t: 0.24,
+      pose: {
+        hipPos: [0, -0.04, 0.04], hips: [0.05, 0, 0], chest: [0.05, 0, 0], head: [0.05, 0, 0],
+        armS: [-1.8, 0, -0.2], elbowS: -0.2, wrist: [1.0, 0, 0],
+        armH: [-0.4, 0.2, 0.4], elbowH: -0.7,
+        footS: [-0.11, 0, -0.1], footH: [0.11, 0, 0.12], tail: [0.3, 0, 0.1], ears: 0.2,
+      },
+    },
+    {
+      // Over the top: stretched up, the sword at full height.
+      t: 0.34,
+      pose: {
+        hipPos: [0, 0.06, 0.04], hips: [-0.05, 0, 0], chest: [-0.25, 0, 0], head: [0.15, 0, 0],
+        armS: [-2.9, 0, -0.2], elbowS: -0.5, wrist: [0.9, 0, 0],
+        armH: [-1.0, 0.2, 0.4], elbowH: -0.6,
+        footS: [-0.11, 0.04, -0.1], footH: [0.11, 0.06, 0.1], toeS: 0.4, toeH: 0.3, tail: [0.5, 0, 0.1], ears: 0.4,
+      },
+    },
+    { t: 0.62, pose: STANCE },
+  ],
+};
+
 /** Samples a list of keys at time t, with smooth interpolation between them. */
 export function samplePose(keys: Key[], t: number): Pose {
   if (t <= keys[0].t) return fullPose(keys[0].pose);

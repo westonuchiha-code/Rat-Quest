@@ -13,6 +13,11 @@ import { buildChamber } from '../src/world/chamber';
 import { TUNING } from '../src/data/tuning';
 import { NO_GEAR, STARTING_GEAR, ITEMS, gearMods } from '../src/data/equipment';
 
+// (These check what a PLUNGE does once made; since 2026-11-30 one is made only over a real drop, or with guard held
+// (tests/airattack.ts). Here, any height will do.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
+
 const chamber = buildChamber();
 const DT = 1 / 60;
 const G = GUARD;

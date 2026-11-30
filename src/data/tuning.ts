@@ -364,6 +364,16 @@ export const TUNING = {
   },
     /** Attacking in the air: a short hang, a straight dive, and a shockwave all round on landing. */
   plunge: {
+    /**
+     * THE PLUNGE IS FOR DROPS (the owner, 2026-11-30: "the ground pound style downward jump thing kind of trivializes
+     * basically every enemy ... no one seems to be able to block it and it seems to always do a lot of damage").
+     * Attacking in the air, he plunges only with at least this much drop under him: off a ledge, a beam, a perch.
+     * (Higher than the top of a double jump over flat ground, so a jump in a fight is never a plunge.) Less than that,
+     * it is the air slash (`airSlash`).
+     */
+    minDrop: 4.2,
+    /** A plunge from less (a GROUND POUND, guard held): what share of its harm creatures take. It still breaks floors and crates. */
+    low: 0.25,
     windup: 0.16, // seconds hanging with the sword raised
     speed: 26, // dive speed
     recover: 0.5, // seconds stuck in the ground after landing
@@ -371,6 +381,27 @@ export const TUNING = {
     shockDamage: 2,
     diveRadius: 0.85, // anything this close directly below is struck on the way down
     diveDamage: 3,
+  },
+  /**
+   * THE AIR SLASH (the owner, 2026-11-30: "a forward slashing slightly different from his slash as he does while stood
+   * on the ground as the attack he does while in the air and maybe it kind of freezes him in the air middle a little
+   * bit Kingdom Hearts Style"): attacking in the air with no drop worth a plunge under him, a slash straight ahead; he
+   * hangs while it lands. At most `most` in one jump; each does `damage` of a ground swing's harm. It reaches what is at
+   * his height: a flier, or something knocked up into the air.
+   */
+  airSlash: {
+    most: 2,
+    hang: 0.24, // seconds he hangs, from the slash's start
+    damage: 0.75,
+  },
+  /**
+   * THE LAUNCHER (guard + attack): how high it throws a light creature (a roach: about the top of his own first jump),
+   * and how long one lies on its back after it lands, before it is up again. One launch until it lands: no juggling it
+   * higher. Heavy creatures it only hits.
+   */
+  launcher: {
+    height: 2.3,
+    down: 0.55,
   },
   /** Swimming in the pit's sludge. */
   swim: {

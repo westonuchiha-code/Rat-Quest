@@ -11,6 +11,13 @@ import { extent, rampBox } from '../src/world/layout';
 import { findGrind, grindHeight } from '../src/world/grind';
 import { TUNING } from '../src/data/tuning';
 
+// (Getting on, these runs press attack all the way down from the jump, for the air attack that puts his shield under
+// him over the slope. Before he is over it that press used to start a plunge; since 2026-11-30 a plunge needs a real
+// drop (tests/airattack.ts), and an air slash's hang would change where he lands. The rides measured here are from
+// the old way on: so the plunge, from any height.)
+(TUNING.plunge as { minDrop: number }).minDrop = 0;
+
+
 const DT = 1 / 60;
 const G = TUNING.grind;
 let failures = 0;

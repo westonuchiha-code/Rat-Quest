@@ -7,7 +7,7 @@ import { TUNING } from '../data/tuning';
 import { Aabb, topAt, slopeOf, slopeXZ, keepInWell, type Well } from '../world/collision';
 import type { WaterVolume } from '../world/layout';
 import { NO_GEAR, type GearMods } from '../data/equipment';
-import { ATTACK_CLIPS } from './animations';
+import { ATTACK_CLIPS, LAUNCH_CLIP } from './animations';
 
 /** How steep the ramp a rider is climbing must be (rise over run) for him to fly off its top over one that falls away beyond: a spine's ridge. */
 const RIDGE_STEEP = 0.9;
@@ -99,6 +99,14 @@ export class PlayerController {
   stowTimer = -1;
   /** Where the air attack is: see PlungeStage. */
   plungeStage: PlungeStage = 0;
+  /** The swing playing is an AIR SLASH (TUNING.airSlash); how many he has made since he left the ground; the hang left. */
+  airSlash = false;
+  /** The swing playing is the LAUNCHER (guard + attack on the ground: animations.ts LAUNCH_CLIP). */
+  launching = false;
+  /** The plunge playing came from a real drop (full harm to creatures), not a ground pound on the flat (TUNING.plunge.low). */
+  plungeHigh = true;
+  airSlashes = 0;
+  private airHang = 0;
   plungeTimer = 0;
   /** True for the one tick on which a dive lands, so combat can make the shockwave. */
   plungeImpact = false;
@@ -461,13 +469,13 @@ export class PlayerController {
   /** True while the sword is able to hit. Hit detection (M4) will use this. */
   get attackActive(): boolean {
     if (this.attackTimer < 0) return false;
-    const clip = ATTACK_CLIPS[this.attackStep];
+    const clip = this.attackClip;
     return this.attackTimer >= clip.activeStart && this.attackTimer <= clip.activeEnd;
   }
 
   /** The clip of the swing that is playing. */
   get attackClip(): (typeof ATTACK_CLIPS)[number] {
-    return ATTACK_CLIPS[this.attackStep];
+    return this.launching ? LAUNCH_CLIP : ATTACK_CLIPS[this.attackStep];
   }
 
   get dead(): boolean {
@@ -890,7 +898,7 @@ export class PlayerController {
       }
       if (this.attackTimer >= 0) {
         this.attackTimer += dt * this.gear.swing;
-        const clip = ATTACK_CLIPS[this.attackStep];
+        const clip = this.attackClip;
         if (this.comboQueued && this.attackStep < ATTACK_CLIPS.length - 1 && this.attackTimer >= clip.chainAt) this.startSwing(this.attackStep + 1, NO_INPUT.move);
         else if (this.attackTimer >= clip.duration) {
           this.attackTimer = -1;
@@ -986,12 +994,24 @@ export class PlayerController {
     // (ON HIS SHIELD TOO. The owner, 2026-11-17: "you should be able to swing your sword on attack while you're riding your
     // shield". The swing is the same swing and hits as it does; it does not turn him or slow him, the shield goes
     // where it was going; and in the air it is a swing, not the dive.)
-    if (canFight && !this.sliding && wantAttack && this.dodgeTimer < 0 && (this.riding || !input.guardHeld) && this.blockStun <= 0) {
+    // THE LAUNCHER: guard held, on the ground, attack: the rising slash that throws a light creature up.
+    if (canFight && !this.sliding && !this.riding && wantAttack && input.guardHeld && this.grounded && this.attackTimer < 0 && this.dodgeTimer < 0 && this.blockStun <= 0 && this.plungeStage === 0) {
+      this.attackBuffer = 0;
+      this.startSwing(0, move);
+      this.launching = true;
+      this.guarding = false;
+    }
+    if (canFight && !this.sliding && wantAttack && this.dodgeTimer < 0 && (this.riding || !input.guardHeld || !this.grounded) && this.blockStun <= 0) {
       this.attackBuffer = 0;
       if (this.plungeStage !== 0) {
         // Already plunging: nothing more to do until he lands.
       } else if (!this.grounded && this.attackTimer < 0 && !this.riding) {
-        this.startPlunge();
+        // A drop under him worth a plunge: the plunge, at full strength. Guard held: the plunge anyway, on purpose (a
+        // GROUND POUND, to break a cracked floor or a crate), but from a short height it does creatures little harm.
+        // Otherwise the air slash, while he has one left in this jump.
+        const drop = this.dropBelow(colliders);
+        if (drop >= T.plunge.minDrop || input.guardHeld) this.startPlunge(drop >= T.plunge.minDrop);
+        else if (this.airSlashes < T.airSlash.most) this.startAirSlash(move);
       } else if (this.attackTimer < 0) {
         this.startSwing(0, move);
       } else {
@@ -1015,7 +1035,7 @@ export class PlayerController {
       this.grounded &&
       this.dodgeTimer < 0 &&
       this.dodgeCooldown <= 0 &&
-      (this.attackTimer < 0 || this.attackTimer >= ATTACK_CLIPS[this.attackStep].chainAt)
+      (this.attackTimer < 0 || this.attackTimer >= this.attackClip.chainAt)
     ) {
       this.attackTimer = -1;
       this.attackStep = 0;
@@ -1056,14 +1076,20 @@ export class PlayerController {
     // Advance timers.
     if (this.attackTimer >= 0) {
       this.attackTimer += dt * this.gear.swing;
-      const clip = ATTACK_CLIPS[this.attackStep];
-      if (this.comboQueued && this.attackStep < ATTACK_CLIPS.length - 1 && this.attackTimer >= clip.chainAt) {
+      const clip = this.attackClip;
+      if (this.comboQueued && this.airSlash && this.attackTimer >= clip.chainAt) {
+        // In the air, a queued press is the next air slash, while he has one left; on the ground again, nothing.
+        this.comboQueued = false;
+        if (!this.grounded && this.airSlashes < T.airSlash.most) this.startAirSlash(move);
+      } else if (this.comboQueued && !this.airSlash && !this.launching && this.attackStep < ATTACK_CLIPS.length - 1 && this.attackTimer >= clip.chainAt) {
         // A queued press cuts the recovery short and goes straight into the next hit.
         this.startSwing(this.attackStep + 1, move);
       } else if (this.attackTimer >= clip.duration) {
         this.attackTimer = -1;
         this.attackStep = 0;
         this.comboQueued = false;
+        this.airSlash = false;
+        this.launching = false;
       }
     }
     if (this.flipTimer >= 0) {
@@ -1102,7 +1128,7 @@ export class PlayerController {
       this.velocity.z = approach(this.velocity.z, 0, 80 * dt);
     } else if (this.attackTimer >= 0 && this.grounded) {
       // A swing commits him: he steps forward along his facing during the lunge window and is planted otherwise.
-      const clip = ATTACK_CLIPS[this.attackStep];
+      const clip = this.attackClip;
       const lunging = this.attackTimer >= clip.lunge.from && this.attackTimer <= clip.lunge.to;
       const speed = lunging ? clip.lunge.speed : 0;
       this.velocity.x = approach(this.velocity.x, Math.sin(this.facing) * speed, 60 * dt);
@@ -1232,6 +1258,14 @@ export class PlayerController {
       this.velocity.y = Math.max(-T.physics.maxFall, this.velocity.y - gravity * dt);
     }
     if (this.plungeStage === 1) this.velocity.y = 0; // hanging
+    // The air slash's hang: he stops falling, and a rise is cut short, while the blow lands.
+    if (this.airHang > 0) {
+      this.airHang -= dt;
+      if (this.grounded || swimming) this.airHang = 0;
+      else if (this.velocity.y < 0) this.velocity.y = 0;
+      else this.velocity.y *= Math.exp(-dt * 18);
+    }
+    if (this.grounded) this.airSlashes = 0;
     else if (this.plungeStage === 2) this.velocity.y = -T.plunge.speed;
 
     // Horizontal motion, one axis at a time so walls slide instead of blocking diagonally.
@@ -1416,6 +1450,7 @@ export class PlayerController {
 
   /** Starts one hit of the combo, turning to face the aim target, or the stick if there is none. */
   private startSwing(step: number, move: THREE.Vector3): void {
+    this.launching = false;
     this.attackStep = step;
     this.attackTimer = 0;
     this.comboQueued = false;
@@ -1433,8 +1468,35 @@ export class PlayerController {
     return null;
   }
 
+  /** How far below him the ground is (Infinity over nothing at all). */
+  private dropBelow(colliders: Aabb[]): number {
+    const p = this.position;
+    let top = -Infinity;
+    for (const b of colliders) {
+      if (p.x < b.min.x || p.x > b.max.x || p.z < b.min.z || p.z > b.max.z) continue;
+      const t = topAt(b, p.x, p.z);
+      if (t <= p.y + 0.05 && t > top) top = t;
+    }
+    return p.y - top;
+  }
+
+  /** The AIR SLASH (TUNING.airSlash): a slash straight ahead, and a hang while it lands. Not the ground's first swing: the backhand. */
+  private startAirSlash(move: THREE.Vector3): void {
+    this.airSlashes++;
+    this.airSlash = true;
+    this.startSwing(this.airSlashes % 2 === 1 ? 1 : 0, move);
+    this.airHang = TUNING.airSlash.hang;
+    this.flipTimer = -1;
+  }
+
+  /** What a swing's harm is multiplied by: less for an air slash. */
+  get swingScale(): number {
+    return this.airSlash ? TUNING.airSlash.damage : 1;
+  }
+
   /** Starts the air attack: a short hang with the sword raised, then a dive straight down. */
-  private startPlunge(): void {
+  private startPlunge(high = true): void {
+    this.plungeHigh = high;
     this.plungeStage = 1;
     this.plungeTimer = 0;
     this.swingId++;

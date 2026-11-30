@@ -5,7 +5,7 @@ import { createPs1Material } from '../render/ps1Material';
 import { getTexture } from '../render/textures';
 import type { PlayerState, DodgeKind } from './controller';
 import {
-  wakePose, WAKE_GRAB, ATTACK_CLIPS, BACKSTEP, DEAD, GUARD, GUARD_BROKEN, GUARD_SNAP, PARRY_SWEEP, HURT, LAND, PLUNGE_DIVE, PLUNGE_LAND, PLUNGE_WIND, POSE_KEYS, ROLL_TUCK, STANCE,
+  wakePose, WAKE_GRAB, ATTACK_CLIPS, LAUNCH_CLIP, BACKSTEP, DEAD, GUARD, GUARD_BROKEN, GUARD_SNAP, PARRY_SWEEP, HURT, LAND, PLUNGE_DIVE, PLUNGE_LAND, PLUNGE_WIND, POSE_KEYS, ROLL_TUCK, STANCE,
   Pose, airPose, blendPose, fullPose, idlePose, locomotionPose, unarmedArms, samplePose, smoothstep, swimPose, WALL_BRACE, WALL_KICK,
 } from './animations';
 import { TUNING } from '../data/tuning';
@@ -274,6 +274,8 @@ export interface RatAnimInput {
   armed: boolean; // false while the sword and shield are on his back
   stowProgress: number; // 0..1 through a stow or draw motion, -1 when not doing one
   plungeStage: number; // 0 none, 1 hanging, 2 diving, 3 landed
+  /** The swing is the LAUNCHER (guard + attack: animations.ts LAUNCH_CLIP), not one of the combo's. */
+  launch?: boolean;
   /** The edge he is holding, from his feet in the way he faces (y up, z forward), while hanging or climbing. */
   ledge?: { y: number; z: number } | null;
   /** Seconds he has hung from it (-1 when not hanging), and how far through the pull-up he is (0..1, -1 when not). */
@@ -1254,7 +1256,7 @@ export class RatModel {
       stiffness = ctx.plungeStage === 3 ? 44 : 36;
       damping = ctx.plungeStage === 3 ? 0.6 : 0.85;
     } else if (state === 'attack') {
-      const clip = ATTACK_CLIPS[Math.min(ctx.comboStep, ATTACK_CLIPS.length - 1)];
+      const clip = ctx.launch ? LAUNCH_CLIP : ATTACK_CLIPS[Math.min(ctx.comboStep, ATTACK_CLIPS.length - 1)];
       pose = samplePose(clip.keys, ctx.attackTime);
       stiffness = 38;
       damping = 0.85;
