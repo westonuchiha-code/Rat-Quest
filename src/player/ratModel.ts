@@ -795,7 +795,9 @@ export class RatModel {
     // THE SHIELD BASH's charge: a glow round the shield's rim, brighter and a new colour at each level (ctx.shieldGlow).
     this.shieldGlow = new THREE.Mesh(shieldGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     this.shieldGlow.scale.setScalar(0.88 * 1.14);
-    this.shieldGlow.position.set(0, -0.02, 0.028);
+    // (A halo a size larger than the shield, laid just behind it: it shows round the rim from the front and across the
+    // shield's back from behind, where the camera usually is.)
+    this.shieldGlow.position.set(0, -0.02, -0.03);
     this.shieldGlow.visible = false;
     this.shieldPivot.add(this.shieldGlow);
     this.elbowH.add(this.shieldPivot);
@@ -1549,6 +1551,7 @@ export class RatModel {
       this.shieldGlow.visible = on;
       if (on) {
         (this.shieldGlow.material as THREE.MeshBasicMaterial).color.setHex(BASH_GLOW[Math.min(BASH_GLOW.length, g.level) - 1]);
+        this.shieldGlow.scale.setScalar(0.88 * (1.18 + 0.08 * g.level + 0.04 * g.toNext));
         (this.shieldGlow.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.15 * g.level + 0.12 * g.toNext + 0.08 * Math.sin(this.time * (8 + g.level * 3));
       }
     }
