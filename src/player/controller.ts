@@ -62,6 +62,9 @@ export interface PlayerInput {
   guardHeld: boolean;
   /** Toggles between drawn and stowed weapons. */
   stowPressed?: boolean;
+  /** THE HEAVY BUTTON (2026-11-30): a tap is the heavy swing; held, the launcher; in the air, the ground pound. */
+  heavyPressed?: boolean;
+  heavyHeld?: boolean;
 }
 
 /**
@@ -101,8 +104,19 @@ export class PlayerController {
   plungeStage: PlungeStage = 0;
   /** The swing playing is an AIR SLASH (TUNING.airSlash); how many he has made since he left the ground; the hang left. */
   airSlash = false;
-  /** The swing playing is the LAUNCHER (guard + attack on the ground: animations.ts LAUNCH_CLIP). */
+  /** The swing playing is the LAUNCHER (the heavy button held: animations.ts LAUNCH_CLIP). */
   launching = false;
+  /** The swing playing is the HEAVY SWING (the heavy button tapped: the overhead chop on its own). */
+  heavy = false;
+  /** Seconds the heavy button has been held in the crouch (-1: not). */
+  private heavyHold = -1;
+  /** The shield bash: seconds charged, whether he guarded last step, and the bash under way (seconds, -1 none; its level). */
+  shieldCharge = 0;
+  private wasGuarding = false;
+  bashTimer = -1;
+  bashNow = 0;
+  /** Each bash's own number, so a creature is struck by it once. */
+  bashId = 0;
   /** The plunge playing came from a real drop (full harm to creatures), not a ground pound on the flat (TUNING.plunge.low). */
   plungeHigh = true;
   airSlashes = 0;
@@ -570,6 +584,7 @@ export class PlayerController {
             // HIS GUARD BREAKS: the blow is stopped, and he is thrown open.
             this.guardStrain = 0;
             this.guardBroken = G.brokenFor;
+            this.shieldCharge = 0;
             this.guardBroke = true;
             this.guarding = false;
             this.velocity.x = ax * G.brokenPush;
@@ -587,6 +602,8 @@ export class PlayerController {
     // (What a blow costs him is the place's to say: data/feel.ts. Whole hearts, and never nothing.)
     this.hp = Math.max(0, this.hp - Math.max(1, Math.round(damage * this.feel.fight.taken)));
     this.plungeStage = 0;
+    this.shieldCharge = 0; // (hit through it, he loses the charge: a bash comes only from letting go)
+    this.wasGuarding = false;
     this.attackTimer = -1;
     this.attackStep = 0;
     this.comboQueued = false;
@@ -999,7 +1016,7 @@ export class PlayerController {
     const canFight = this.armed && this.stowTimer < 0 && !swimming;
 
     // Guard: held, on the ground, and not mid-swing or mid-dodge.
-    this.guarding = canFight && !this.gear.noGuard && this.guardBroken <= 0 && !this.riding && !this.sliding && this.plungeStage === 0 && input.guardHeld && this.grounded && this.attackTimer < 0 && this.dodgeTimer < 0;
+    this.guarding = canFight && !this.gear.noGuard && this.guardBroken <= 0 && !this.riding && !this.sliding && this.plungeStage === 0 && input.guardHeld && this.grounded && this.attackTimer < 0 && this.dodgeTimer < 0 && this.bashTimer < 0;
     this.guardAge = this.guarding ? this.guardAge + dt : 0;
 
     // A press made a moment too early (mid-roll, or while still shoved back from a block) is remembered and used as soon as it can be.
@@ -1020,29 +1037,63 @@ export class PlayerController {
     // (ON HIS SHIELD TOO. The owner, 2026-11-17: "you should be able to swing your sword on attack while you're riding your
     // shield". The swing is the same swing and hits as it does; it does not turn him or slow him, the shield goes
     // where it was going; and in the air it is a swing, not the dive.)
-    // THE LAUNCHER: guard held, on the ground, attack: the rising slash that throws a light creature up.
-    if (canFight && !this.sliding && !this.riding && wantAttack && input.guardHeld && this.grounded && this.attackTimer < 0 && this.dodgeTimer < 0 && this.blockStun <= 0 && this.plungeStage === 0) {
-      this.attackBuffer = 0;
-      this.startSwing(0, move);
-      this.launching = true;
-      this.guarding = false;
-    }
-    if (canFight && !this.sliding && wantAttack && this.dodgeTimer < 0 && (this.riding || !input.guardHeld || !this.grounded) && this.blockStun <= 0) {
+    // (He cannot swing while he guards: holding his shield up charges the shield bash instead. The owner, 2026-11-30.)
+    if (canFight && !this.sliding && wantAttack && this.dodgeTimer < 0 && this.bashTimer < 0 && (this.riding || !input.guardHeld || !this.grounded) && this.blockStun <= 0) {
       this.attackBuffer = 0;
       if (this.plungeStage !== 0) {
         // Already plunging: nothing more to do until he lands.
       } else if (!this.grounded && this.attackTimer < 0 && !this.riding) {
-        // A drop under him worth a plunge: the plunge, at full strength. Guard held: the plunge anyway, on purpose (a
-        // GROUND POUND, to break a cracked floor or a crate), but from a short height it does creatures little harm.
-        // Otherwise the air slash, while he has one left in this jump.
+        // A drop under him worth a plunge: the plunge, at full strength. Otherwise the air slash, while he has one left
+        // in this jump. (The GROUND POUND on purpose, from any height, is the heavy button in the air.)
         const drop = this.dropBelow(colliders);
-        if (drop >= T.plunge.minDrop || input.guardHeld) this.startPlunge(drop >= T.plunge.minDrop);
+        if (drop >= T.plunge.minDrop) this.startPlunge(true);
         else if (this.airSlashes < T.airSlash.most) this.startAirSlash(move);
       } else if (this.attackTimer < 0) {
         this.startSwing(0, move);
       } else {
         this.comboQueued = true;
       }
+    }
+
+    // THE HEAVY BUTTON (2026-11-30: "the launcher should be like a heavy attack button that you hold down ... if you hold
+    // that button down he does the launch attack after a second ... if you only press that button it should just do a
+    // slower stronger sword attack"). In the air it is the GROUND POUND (for cracked floors and crates; little harm to
+    // creatures from a short height, full from a real drop). On the ground he crouches, sword low: let go before
+    // TUNING.heavy.hold and it is the HEAVY SWING (the overhead chop, on its own, no combo after it); hold on and it is
+    // the LAUNCHER.
+    if (canFight && input.heavyPressed && !this.riding && !this.sliding && !swimming && !this.hang && this.climbT < 0 && this.dodgeTimer < 0 && this.bashTimer < 0 && this.blockStun <= 0 && this.plungeStage === 0 && !this.guarding) {
+      if (!this.grounded) this.startPlunge(this.dropBelow(colliders) >= T.plunge.minDrop);
+      else if (this.attackTimer < 0) {
+        this.startSwing(0, move);
+        this.launching = true;
+        this.heavyHold = 0;
+      }
+    }
+    if (this.heavyHold >= 0) {
+      if (!this.launching || this.attackTimer < 0) this.heavyHold = -1;
+      else if (!input.heavyHeld) {
+        // Let go in time: the heavy swing.
+        this.heavyHold = -1;
+        this.startSwing(2, move);
+        this.heavy = true;
+      } else {
+        this.heavyHold += dt;
+        if (this.heavyHold >= T.heavy.hold) this.heavyHold = -1; // held: on into the launcher
+      }
+    }
+
+    // THE SHIELD BASH (2026-11-30: "the longer he blocks the more like the edge of his shield glows, then when you let go
+    // he does sort of like a shield Bash ... a little stronger each time and the light gets a little brighter and possibly
+    // different shades"). Guarding charges it, level by level (TUNING.bash.levels), up to what his shield allows; a
+    // perfect guard puts it up a level at once; a broken guard loses it, and so does a dodge. Let go of guard with a
+    // level charged: the bash.
+    if (this.guarding) this.shieldCharge = Math.min(this.shieldCharge + dt, T.bash.levels[this.bashMax - 1] ?? 0);
+    else if (this.wasGuarding && this.bashLevel >= 1 && !input.guardHeld && !wantDodge && this.guardBroken <= 0 && canFight) this.startBash();
+    if (!this.guarding) this.shieldCharge = 0;
+    this.wasGuarding = this.guarding;
+    if (this.bashTimer >= 0) {
+      this.bashTimer += dt;
+      if (this.bashTimer >= T.bash.time + T.bash.recover) this.bashTimer = -1;
     }
 
     // Riding: the dodge button steps him off the shield. (He cannot roll or guard from it: it is under his feet.)
@@ -1102,12 +1153,14 @@ export class PlayerController {
     // Advance timers.
     if (this.attackTimer >= 0) {
       this.attackTimer += dt * this.gear.swing;
+      // (Held, the heavy button keeps him in the crouch, sword low, until it is let go or held long enough.)
+      if (this.heavyHold >= 0) this.attackTimer = Math.min(this.attackTimer, T.heavy.crouch);
       const clip = this.attackClip;
       if (this.comboQueued && this.airSlash && this.attackTimer >= clip.chainAt) {
         // In the air, a queued press is the next air slash, while he has one left; on the ground again, nothing.
         this.comboQueued = false;
         if (!this.grounded && this.airSlashes < T.airSlash.most) this.startAirSlash(move);
-      } else if (this.comboQueued && !this.airSlash && !this.launching && this.attackStep < ATTACK_CLIPS.length - 1 && this.attackTimer >= clip.chainAt) {
+      } else if (this.comboQueued && !this.airSlash && !this.launching && !this.heavy && this.attackStep < ATTACK_CLIPS.length - 1 && this.attackTimer >= clip.chainAt) {
         // A queued press cuts the recovery short and goes straight into the next hit.
         this.startSwing(this.attackStep + 1, move);
       } else if (this.attackTimer >= clip.duration) {
@@ -1116,6 +1169,7 @@ export class PlayerController {
         this.comboQueued = false;
         this.airSlash = false;
         this.launching = false;
+        this.heavy = false;
       }
     }
     if (this.flipTimer >= 0) {
@@ -1143,6 +1197,11 @@ export class PlayerController {
     } else if (dodging) {
       this.velocity.x = this.dodgeDir.x * this.dodgeSpeed;
       this.velocity.z = this.dodgeDir.z * this.dodgeSpeed;
+    } else if (this.bashActive) {
+      // The bash: a step in behind the shield, then he stands his ground.
+      const k = Math.max(0, 1 - this.bashTimer / TUNING.bash.time);
+      this.velocity.x = Math.sin(this.facing) * TUNING.bash.lunge * k;
+      this.velocity.z = Math.cos(this.facing) * TUNING.bash.lunge * k;
     } else if (helpless) {
       // Knockback slides to a stop.
       const drag = (this.grounded ? 16 : 4) * dt;
@@ -1155,7 +1214,7 @@ export class PlayerController {
     } else if (this.attackTimer >= 0 && this.grounded) {
       // A swing commits him: he steps forward along his facing during the lunge window and is planted otherwise.
       const clip = this.attackClip;
-      const lunging = this.attackTimer >= clip.lunge.from && this.attackTimer <= clip.lunge.to;
+      const lunging = this.heavyHold < 0 && this.attackTimer >= clip.lunge.from && this.attackTimer <= clip.lunge.to;
       const speed = lunging ? clip.lunge.speed : 0;
       this.velocity.x = approach(this.velocity.x, Math.sin(this.facing) * speed, 60 * dt);
       this.velocity.z = approach(this.velocity.z, Math.cos(this.facing) * speed, 60 * dt);
@@ -1477,6 +1536,7 @@ export class PlayerController {
   /** Starts one hit of the combo, turning to face the aim target, or the stick if there is none. */
   private startSwing(step: number, move: THREE.Vector3): void {
     this.launching = false;
+    this.heavy = false;
     this.attackStep = step;
     this.attackTimer = 0;
     this.comboQueued = false;
@@ -1513,6 +1573,37 @@ export class PlayerController {
     this.startSwing(this.airSlashes % 2 === 1 ? 1 : 0, move);
     this.airHang = TUNING.airSlash.hang;
     this.flipTimer = -1;
+  }
+
+  /** How many levels his shield's bash goes to (a better shield, more: equipment.ts `bashMax`). */
+  get bashMax(): number {
+    return Math.max(0, Math.min(TUNING.bash.levels.length, TUNING.bash.startMax + this.gear.bashPlus));
+  }
+  /** The level the shield bash is charged to now (0: not yet). */
+  get bashLevel(): number {
+    let n = 0;
+    for (const t of TUNING.bash.levels) if (this.shieldCharge >= t - 1e-9) n++;
+    return Math.min(n, this.bashMax);
+  }
+  /** How far the charge is toward the next level (0..1; 1 at the last). */
+  get bashToNext(): number {
+    const L = TUNING.bash.levels;
+    const n = this.bashLevel;
+    if (n >= this.bashMax) return 1;
+    const from = n > 0 ? L[n - 1] : 0;
+    return Math.max(0, Math.min(1, (this.shieldCharge - from) / (L[n] - from)));
+  }
+  /** The bash is striking now. */
+  get bashActive(): boolean {
+    return this.bashTimer >= 0 && this.bashTimer < TUNING.bash.time;
+  }
+  private startBash(): void {
+    this.bashNow = this.bashLevel;
+    this.bashTimer = 0;
+    this.bashId++;
+    this.shieldCharge = 0;
+    this.velocity.x = Math.sin(this.facing) * TUNING.bash.lunge;
+    this.velocity.z = Math.cos(this.facing) * TUNING.bash.lunge;
   }
 
   /** What a swing's harm is multiplied by: less for an air slash. */

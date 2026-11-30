@@ -188,7 +188,13 @@ export function installTouchPad(): void {
     },
     up: () => (pad.jumpHeld = false),
   });
-  button(right, 'face', at(-1, 0), '<span style="color:#e08ac0">&#9633;</span><small>ATTACK</small>', tap('attack'));
+  button(right, 'face', at(-1, 0), '<span style="color:#e08ac0">&#9633;</span><small>HEAVY</small>', {
+    down: () => {
+      pad.press('heavy');
+      pad.heavyHeld = true;
+    },
+    up: () => (pad.heavyHeld = false),
+  });
   stick(right, 'left: 17cqw; bottom: 12cqw', (x, y) => {
     pad.lookX = x;
     pad.lookY = y;

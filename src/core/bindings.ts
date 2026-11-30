@@ -4,11 +4,11 @@
  */
 import type { PadButton } from './controls';
 
-export type BindAction = 'jump' | 'attack' | 'dodge' | 'guard' | 'stow' | 'lock' | 'sneak';
+export type BindAction = 'jump' | 'attack' | 'heavy' | 'dodge' | 'guard' | 'stow' | 'lock' | 'sneak';
 
-export const BIND_ACTIONS: BindAction[] = ['jump', 'attack', 'dodge', 'guard', 'stow', 'lock', 'sneak'];
+export const BIND_ACTIONS: BindAction[] = ['jump', 'attack', 'heavy', 'dodge', 'guard', 'stow', 'lock', 'sneak'];
 export const BIND_NAMES: Record<BindAction, string> = {
-  jump: 'JUMP / TALK', attack: 'ATTACK', dodge: 'DODGE', guard: 'GUARD (HOLD)', stow: 'STOW SWORD / LIFT', lock: 'LOCK ON', sneak: 'SNEAK (HOLD)',
+  jump: 'JUMP / TALK', attack: 'ATTACK', heavy: 'HEAVY (HOLD: LAUNCH)', dodge: 'DODGE', guard: 'GUARD (HOLD)', stow: 'STOW SWORD / LIFT', lock: 'LOCK ON', sneak: 'SNEAK (HOLD)',
 };
 
 export interface Binding {
@@ -18,7 +18,11 @@ export interface Binding {
 
 export const DEFAULT_BINDINGS: Record<BindAction, Binding> = {
   jump: { key: 'Space', pad: 'south' },
-  attack: { key: 'KeyJ', pad: 'west' },
+  // (2026-11-30: the owner, "use one of the unused face buttons ... if you hold that button down he does the launch
+  // attack after a second ... if you only press that button it should just do a slower stronger sword attack". Square
+  // was a second ATTACK beside R1: it is the HEAVY now, and R1 the attack.)
+  attack: { key: 'KeyJ', pad: 'r1' },
+  heavy: { key: 'KeyU', pad: 'west' },
   dodge: { key: 'KeyK', pad: 'east' },
   guard: { key: 'KeyL', pad: 'l1' },
   stow: { key: 'KeyH', pad: 'north' },

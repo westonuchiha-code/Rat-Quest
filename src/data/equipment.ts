@@ -39,10 +39,12 @@ export interface GearFx {
   reach?: number;
   /** NO SHIELD on his arm: he cannot guard, nor ride on it. */
   noGuard?: boolean;
+  /** A better shield: this many more levels of the shield bash than the first shield's (TUNING.bash.startMax). */
+  bashPlus?: number;
 }
 
 export type GearMods = Required<GearFx>;
-export const NO_GEAR: GearMods = { run: 1, swim: 1, grip: 1, wallKick: 1, longJump: 1, hearts: 0, fireproof: false, notice: 1, sight: 1, damage: 1, swing: 1, parry: 1, guardMove: 1, blockArc: 1, reach: 1, noGuard: false };
+export const NO_GEAR: GearMods = { run: 1, swim: 1, grip: 1, wallKick: 1, longJump: 1, hearts: 0, fireproof: false, notice: 1, sight: 1, damage: 1, swing: 1, parry: 1, guardMove: 1, blockArc: 1, reach: 1, noGuard: false, bashPlus: 0 };
 
 /** What a set of worn things adds up to. */
 export function gearMods(ids: readonly string[]): GearMods {
@@ -51,7 +53,7 @@ export function gearMods(ids: readonly string[]): GearMods {
     const fx = ITEMS[id]?.fx;
     if (!fx) continue;
     for (const [k, v] of Object.entries(fx) as Array<[keyof GearFx, number | boolean]>) {
-      if (k === 'hearts') m.hearts += v as number;
+      if (k === 'hearts' || k === 'bashPlus') m[k] += v as number;
       else if (k === 'fireproof') m.fireproof = m.fireproof || (v as boolean);
       else if (k === 'noGuard') m.noGuard = m.noGuard || (v as boolean);
       else (m[k] as number) *= v as number;
@@ -122,7 +124,7 @@ export const ITEMS: Record<string, ItemDef> = {
     id: 'buckler', slot: 'shield', name: 'Buckler', description: 'A little round shield, quick in the hand.',
     colors: { face: 0x3a6a9a, trim: 0xe3b93f },
     perk: 'Twice as long to parry, and you move faster with it raised.', cost: 'Small: it only blocks what comes straight at you.',
-    fx: { parry: 2, guardMove: 1.6, blockArc: 0.55 },
+    fx: { parry: 2, guardMove: 1.6, blockArc: 0.55, bashPlus: 1 },
   },
   redScarf: {
     id: 'redScarf', slot: 'scarf', name: 'Red Scarf', description: 'Wound twice round the neck. It has been with him a long time.',

@@ -172,6 +172,11 @@ export class Ironback {
     this.stateTime = 0;
   }
 
+  /** The shield bash at level 2 or more turns it onto its back, from any side. */
+  bashed(level: number): void {
+    if (this.alive && !this.flipped && level >= 2) this.flip();
+  }
+
   private flip(): void {
     this.flipFor = IRONBACK.flipTime;
     this.velX = 0;

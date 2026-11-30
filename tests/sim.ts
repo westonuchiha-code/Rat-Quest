@@ -167,8 +167,8 @@ const east = new THREE.Vector3(1, 0, 0);
   p.update(DT, input({ guardHeld: true }), chamber.colliders);
   check('holding guard sets guard state', p.state === 'guard' && p.guarding, `state=${p.state}`);
   p.update(DT, input({ guardHeld: true, attackPressed: true }), chamber.colliders);
-  // (Since 2026-11-30 attack while guarding is not blocked: it is the LAUNCHER, a swing of its own. tests/airattack.ts.)
-  check('attack while guarding is the launcher, not a combo swing', p.state === 'attack' && p.launching && !p.guarding, `state=${p.state}`);
+  // (2026-11-30, the owner: "he can't attack while guarding". The launcher is the heavy button, held: tests/airattack.ts.)
+  check('attack while guarding does nothing: he keeps his guard', p.state === 'guard' && p.guarding, `state=${p.state}`);
 }
 
 // 11. Roll: with a direction held, the rat rolls that way and turns to face it, even if he was facing elsewhere.

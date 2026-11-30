@@ -8,6 +8,8 @@ import type { Crate } from '../world/crates';
 
 /** What happened this tick, for effects: hit-stop, flashes, camera shake. */
 export interface CombatEvents {
+  /** The shield bash struck this one. */
+  bashed?: Foe | null;
   /** An air slash this one parried (it knocked him out of the air). */
   airParried?: Foe | null;
   /** The launcher threw this one up. */
@@ -43,6 +45,9 @@ function angleBetween(a: number, b: number): number {
 /** THE STOMP: how far over a creature's feet his own may be for his dive to have landed on it. */
 export const STOMP_REACH = 1.5;
 
+/** Which bash last struck each creature (a bash strikes each once). */
+const bashedBy = new WeakMap<Foe, number>();
+
 export function resolveCombat(player: PlayerController, enemies: Foe[], events: CombatEvents, crates: Crate[] = []): void {
   events.cratesBroken.length = 0;
   events.crateRang = null;
@@ -55,6 +60,7 @@ export function resolveCombat(player: PlayerController, enemies: Foe[], events: 
   events.glanced = null;
   events.airParried = null;
   events.launched = null;
+  events.bashed = null;
   const p = player.position;
 
   events.shockwave = player.plungeImpact;
@@ -66,6 +72,21 @@ export function resolveCombat(player: PlayerController, enemies: Foe[], events: 
     const dist = Math.hypot(dx, dz);
     const sameLevel = Math.abs(p.y - e.y) < 0.9;
     const parts = e.parts ?? NO_PARTS;
+
+    // THE SHIELD BASH (TUNING.bash): what is in front of him and in reach, once a bash. By its level: a shove and a little
+    // harm; at 2, it breaks a guard (bashed); at 3, a small creature is knocked flat, up into the air.
+    if (player.bashActive && bashedBy.get(e) !== player.bashId && sameLevel) {
+      const B = TUNING.bash;
+      const inArc = angleBetween(Math.atan2(e.x - p.x, e.z - p.z), player.facing) <= B.arc;
+      if (inArc && dist - e.radius <= B.reach) {
+        bashedBy.set(e, player.bashId);
+        const level = player.bashNow;
+        events.bashed = e;
+        if (level >= 2) e.bashed?.(level, p.x, p.z);
+        if (level >= 3) e.launchUp?.(TUNING.launcher.height);
+        if (!e.deflects?.(p.x, p.z, 'shock', -1) && e.takeHit(B.damage[level - 1] * player.feel.fight.dealt, p.x, p.z, 'shock')) events.enemyKilled = true;
+      }
+    }
 
     // Sword against enemy: its own circle first (for a long body, that is its head), then the rest of it, nearest first.
     if (player.attackActive && e.lastSwing !== player.swingId && sameLevel) {

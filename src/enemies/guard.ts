@@ -170,6 +170,11 @@ export class Guard {
     this.stateTime = 0;
   }
 
+  /** The shield bash at level 2 or more knocks his guard open, as a perfect guard does. */
+  bashed(level: number, fromX: number, fromZ: number): void {
+    if (this.alive && level >= 2) this.breakGuard(GUARD.brokenParry, fromX, fromZ);
+  }
+
   private breakGuard(seconds: number, fromX: number, fromZ: number): void {
     const dx = this.x - fromX;
     const dz = this.z - fromZ;

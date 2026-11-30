@@ -259,6 +259,9 @@ function shieldGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
+/** The shield bash's glow, by level: warm white, gold, a hot blue-white (2026-11-30: "possibly different shades"). */
+const BASH_GLOW = [0xfff0d0, 0xffc23a, 0x9fd8ff];
+
 /** Animation inputs taken from the controller each frame. */
 export interface RatAnimInput {
   state: PlayerState;
@@ -274,8 +277,11 @@ export interface RatAnimInput {
   armed: boolean; // false while the sword and shield are on his back
   stowProgress: number; // 0..1 through a stow or draw motion, -1 when not doing one
   plungeStage: number; // 0 none, 1 hanging, 2 diving, 3 landed
-  /** The swing is the LAUNCHER (guard + attack: animations.ts LAUNCH_CLIP), not one of the combo's. */
+  /** The swing is the LAUNCHER (the heavy button held: animations.ts LAUNCH_CLIP), not one of the combo's. */
   launch?: boolean;
+  /** The SHIELD BASH: the level it is charged to (0: none), and how far toward the next (0..1); and the bash itself, striking. */
+  shieldGlow?: { level: number; toNext: number };
+  bash?: boolean;
   /** The edge he is holding, from his feet in the way he faces (y up, z forward), while hanging or climbing. */
   ledge?: { y: number; z: number } | null;
   /** Seconds he has hung from it (-1 when not hanging), and how far through the pull-up he is (0..1, -1 when not). */
@@ -606,6 +612,7 @@ export class RatModel {
   /** Smears of it as it swings under him (or back up): pale copies trailing where it was a moment before. */
   private readonly boardGhosts: Array<{ root: THREE.Group; mat: THREE.MeshBasicMaterial }> = [];
   private armShield: THREE.Object3D | null = null;
+  private shieldGlow: THREE.Mesh;
   private stowShield: THREE.Object3D | null = null;
   private wasRiding = false;
   /** Seconds into getting on (or stepping off): -1 when he is doing neither. */
@@ -785,6 +792,12 @@ export class RatModel {
     shieldMesh.scale.setScalar(0.88);
     shieldMesh.position.set(0, -0.02, 0.035);
     this.shieldPivot.add(shieldMesh);
+    // THE SHIELD BASH's charge: a glow round the shield's rim, brighter and a new colour at each level (ctx.shieldGlow).
+    this.shieldGlow = new THREE.Mesh(shieldGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.shieldGlow.scale.setScalar(0.88 * 1.14);
+    this.shieldGlow.position.set(0, -0.02, 0.028);
+    this.shieldGlow.visible = false;
+    this.shieldPivot.add(this.shieldGlow);
     this.elbowH.add(this.shieldPivot);
 
     // Stowed weapons: the shield rides on his back with the sword strapped diagonally beneath it, hilt over the shoulder.
@@ -1260,6 +1273,11 @@ export class RatModel {
       pose = samplePose(clip.keys, ctx.attackTime);
       stiffness = 38;
       damping = 0.85;
+    } else if (ctx.bash) {
+      // THE SHIELD BASH: the shield punched out in front of him.
+      pose = GUARD_SNAP;
+      stiffness = 95;
+      damping = 0.8;
     } else if ((ctx.guardNow?.broken ?? 0) > 0.35 && (state === 'idle' || state === 'walk' || state === 'run' || state === 'guard')) {
       // HIS GUARD IS BROKEN: thrown open. (For the first two thirds of it; then he gathers himself.)
       pose = GUARD_BROKEN;
@@ -1524,6 +1542,16 @@ export class RatModel {
     const riding = state === 'ride';
     const kicking = this.dismountT >= 0 && !riding;
     this.shieldPivot.visible = armed && this.dress.gear && !riding && !kicking && !this.bare;
+    // The bash's glow: its level's colour, brightening as the next level comes, with a beat to it.
+    {
+      const g = ctx.shieldGlow;
+      const on = !!g && g.level > 0 && this.shieldPivot.visible;
+      this.shieldGlow.visible = on;
+      if (on) {
+        (this.shieldGlow.material as THREE.MeshBasicMaterial).color.setHex(BASH_GLOW[Math.min(BASH_GLOW.length, g.level) - 1]);
+        (this.shieldGlow.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.15 * g.level + 0.12 * g.toNext + 0.08 * Math.sin(this.time * (8 + g.level * 3));
+      }
+    }
     this.backSword.visible = !armed && this.dress.gear && (ctx.waking ?? -1) < 0;
     this.backShield.visible = !armed && this.dress.gear && !riding && !this.bare;
     this.board.visible = (riding || kicking) && this.dress.gear;

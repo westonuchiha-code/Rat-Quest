@@ -16,7 +16,7 @@ const mem = (): { data: Record<string, string>; getItem(k: string): string | nul
 
 const st = mem();
 const b = new Bindings(st);
-check('defaults', b.key('jump') === 'Space' && b.pad('attack') === 'west' && b.pad('lock') === 'r2');
+check('defaults', b.key('jump') === 'Space' && b.pad('attack') === 'r1' && b.pad('heavy') === 'west' && b.pad('lock') === 'r2');
 check('right shift follows left shift for sneak', b.keys('sneak').includes('ShiftRight'));
 check('reserved keys are refused', !b.setKey('jump', 'Escape') && !b.setKey('jump', 'KeyW') && b.key('jump') === 'Space');
 check('reserved buttons are refused', !b.setPad('jump', 'start') && b.pad('jump') === 'south');

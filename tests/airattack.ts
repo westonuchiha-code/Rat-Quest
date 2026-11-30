@@ -12,10 +12,12 @@ import { Scuttler } from '../src/enemies/scuttler';
 import { CombatEvents, resolveCombat } from '../src/combat/combat';
 import { buildChamber } from '../src/world/chamber';
 import { TUNING } from '../src/data/tuning';
-import { LAUNCH_CLIP } from '../src/player/animations';
+import { ATTACK_CLIPS } from '../src/player/animations';
 import { buildLayout, extent } from '../src/world/layout';
 import { Mantis } from '../src/enemies/mantis';
 import { Ironback } from '../src/enemies/ironback';
+import { Guard } from '../src/enemies/guard';
+import { ITEMS } from '../src/data/equipment';
 
 const flat = buildChamber();
 // A ledge well above the floor, to drop off: what a plunge is for now.
@@ -33,13 +35,13 @@ const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({ move: new THREE.
 const settle = (p: PlayerController, cs = flat.colliders): void => {
   for (let i = 0; i < 30; i++) p.update(DT, input(), cs);
 };
-/** Jumps, and presses attack (and guard, if asked) the frame he is this far up. */
-function jumpAndAttack(guard = false, at = 1.2): PlayerController {
+/** Jumps, and presses attack (or the heavy button: the ground pound) the frame he is this far up. */
+function jumpAndAttack(heavy = false, at = 1.2): PlayerController {
   const p = new PlayerController(new THREE.Vector3(H0.x, 0, H0.z));
   settle(p);
   p.update(DT, input({ jumpPressed: true, jumpHeld: true }), flat.colliders);
   for (let i = 0; i < 120 && p.position.y < at; i++) p.update(DT, input({ jumpHeld: true }), flat.colliders);
-  p.update(DT, input({ attackPressed: true, guardHeld: guard }), flat.colliders);
+  p.update(DT, input(heavy ? { heavyPressed: true, heavyHeld: true } : { attackPressed: true }), flat.colliders);
   return p;
 }
 
@@ -81,10 +83,10 @@ function jumpAndAttack(guard = false, at = 1.2): PlayerController {
   p.update(DT, input({ attackPressed: true }), high.colliders);
   check('off a ledge, with a real drop under him, it is the PLUNGE, at full strength', p.plungeStage === 1 && p.plungeHigh, `stage ${p.plungeStage}, y ${p.position.y.toFixed(2)}`);
 }
-// 4. Guard held in a jump over flat ground: a ground pound, for floors and crates; creatures take little of it.
+// 4. The heavy button in a jump over flat ground: a ground pound, for floors and crates; creatures take little of it.
 {
   const p = jumpAndAttack(true);
-  check('guard + attack in a jump is a ground pound (for cracked floors and crates)', p.plungeStage === 1 && !p.plungeHigh);
+  check('the heavy button in a jump is a ground pound (for cracked floors and crates)', p.plungeStage === 1 && !p.plungeHigh);
   const e = new Scuttler({ x: H0.x, z: H0.z + 0.9 });
   const ev: CombatEvents = { enemyHit: null, enemyKilled: false, playerResult: null, shockwave: false, cratesBroken: [] };
   for (let i = 0; i < 90 && p.plungeStage !== 3; i++) {
@@ -94,7 +96,27 @@ function jumpAndAttack(guard = false, at = 1.2): PlayerController {
   const lost = TUNING.scuttler.hp - e.hp;
   check('...which does a creature beside it only a quarter of the plunge\'s harm', lost > 0 && lost <= Math.max(TUNING.plunge.shockDamage, TUNING.plunge.diveDamage) * TUNING.plunge.low + 1e-9, `${lost}`);
 }
-// 5. The launcher: guard + attack on the ground.
+// 5. The heavy button on the ground: a tap is the heavy swing; held, the launcher.
+{
+  const p = new PlayerController(new THREE.Vector3(H0.x, 0, H0.z));
+  settle(p);
+  p.update(DT, input({ heavyPressed: true, heavyHeld: true }), flat.colliders);
+  for (let i = 0; i < 4; i++) p.update(DT, input({ heavyHeld: true }), flat.colliders);
+  p.update(DT, input(), flat.colliders);
+  check('a TAP of the heavy button is the heavy swing: the overhead chop on its own, slower and stronger than the first swing', p.heavy && !p.launching && p.attackClip === ATTACK_CLIPS[2] && ATTACK_CLIPS[2].damage > ATTACK_CLIPS[0].damage && ATTACK_CLIPS[2].duration > ATTACK_CLIPS[0].duration);
+  let chained = false;
+  for (let i = 0; i < 60; i++) {
+    p.update(DT, input({ attackPressed: i === 20 }), flat.colliders);
+    if (p.attackClip !== ATTACK_CLIPS[2] && p.state === 'attack') chained = true;
+  }
+  check('...with no combo after it', !chained);
+  // Guard + attack: nothing. He cannot swing while he guards.
+  const q = new PlayerController(new THREE.Vector3(H0.x, 0, H0.z));
+  settle(q);
+  q.update(DT, input({ guardHeld: true }), flat.colliders);
+  q.update(DT, input({ guardHeld: true, attackPressed: true }), flat.colliders);
+  check('guard + attack does nothing: he cannot swing while he guards', q.guarding && q.state !== 'attack');
+}
 {
   const p = new PlayerController(new THREE.Vector3(H0.x, 0, H0.z));
   settle(p);
@@ -102,18 +124,23 @@ function jumpAndAttack(guard = false, at = 1.2): PlayerController {
   e.update(DT, p.position.x, p.position.y, p.position.z, true);
   p.facing = 0;
   const ev: CombatEvents = { enemyHit: null, enemyKilled: false, playerResult: null, shockwave: false, cratesBroken: [] };
-  p.update(DT, input({ guardHeld: true, attackPressed: true }), flat.colliders);
-  check('guard + attack on the ground is the LAUNCHER', p.launching && p.attackClip === LAUNCH_CLIP && p.state === 'attack');
+  p.update(DT, input({ heavyPressed: true, heavyHeld: true }), flat.colliders);
+  let crouched = true;
+  for (let i = 0; i < Math.round(TUNING.heavy.hold / DT) - 2; i++) {
+    p.update(DT, input({ heavyHeld: true }), flat.colliders);
+    if (p.attackTime > TUNING.heavy.crouch + 1e-6 || !p.launching) crouched = false;
+  }
+  check('HELD, the heavy button keeps him in the crouch until a moment has gone by', crouched);
   let top = 0;
   let launchedAt = -1;
   for (let i = 0; i < 120; i++) {
-    p.update(DT, input({ guardHeld: i < 30 }), flat.colliders);
+    p.update(DT, input({ heavyHeld: true }), flat.colliders);
     resolveCombat(p, [e], ev);
     e.update(DT, p.position.x, p.position.y, p.position.z, true);
     if (e.air > 0 && launchedAt < 0) launchedAt = i;
     top = Math.max(top, e.air);
   }
-  check('...it throws a roach up about a jump\'s height', launchedAt >= 0 && Math.abs(top - TUNING.launcher.height) < 0.25, `top ${top.toFixed(2)}`);
+  check('...then it is the LAUNCHER, and it throws a roach up about a jump\'s height', launchedAt >= 0 && Math.abs(top - TUNING.launcher.height) < 0.25, `top ${top.toFixed(2)}`);
   check('...it comes down, and lies on its back a moment', e.air === 0 && (e.down || e.state === 'recover' || e.state === 'chase'), `${e.state}`);
 }
 // 6. In the air it can do nothing, it cannot be thrown higher, and an air slash reaches it.
@@ -181,6 +208,80 @@ function slashAt(e: { x: number; z: number; facing: number }): { p: PlayerContro
   }
   check('an IRONBACK\'s shell throws an air slash back off it, unharmed', bounced && b.hp === hp0 && !p.airSlash, `bounced ${bounced}`);
 }
+// 9. THE SHIELD BASH: guarding charges it, level by level; let go, and he bashes.
+{
+  const p = new PlayerController(new THREE.Vector3(H0.x, 0, H0.z));
+  settle(p);
+  const levels: number[] = [];
+  for (let i = 0; i < Math.round(3.5 / DT); i++) {
+    p.update(DT, input({ guardHeld: true }), flat.colliders);
+    if (levels[levels.length - 1] !== p.bashLevel) levels.push(p.bashLevel);
+  }
+  check('guarding charges the shield, level by level, to the first shield\'s most (two)', levels.join() === '0,1,2' && p.bashMax === 2, levels.join());
+  // A quick block: let go before the first level, and no bash.
+  const q = new PlayerController(new THREE.Vector3(H0.x, 0, H0.z));
+  settle(q);
+  for (let i = 0; i < 10; i++) q.update(DT, input({ guardHeld: true }), flat.colliders);
+  q.update(DT, input(), flat.colliders);
+  check('a quick block, let go before the first level, does not bash', q.bashTimer < 0);
+  // Charged, a dodge cancels it.
+  const r = new PlayerController(new THREE.Vector3(H0.x, 0, H0.z));
+  settle(r);
+  for (let i = 0; i < 60; i++) r.update(DT, input({ guardHeld: true }), flat.colliders);
+  r.update(DT, input({ dodgePressed: true, move: new THREE.Vector3(1, 0, 0) }), flat.colliders);
+  check('a dodge cancels a charged bash', r.bashTimer < 0);
+}
+function bashAt(e: { x: number; z: number }, secs: number, shield?: string): { p: PlayerController; ev: CombatEvents } {
+  const p = new PlayerController(new THREE.Vector3(e.x, 0, e.z - 1.3));
+  settle(p);
+  if (shield) p.gear = { ...p.gear, bashPlus: 1 };
+  p.facing = 0;
+  for (let i = 0; i < Math.round(secs / DT); i++) {
+    p.facing = 0;
+    p.update(DT, input({ guardHeld: true }), flat.colliders);
+  }
+  p.update(DT, input(), flat.colliders);
+  return { p, ev: { enemyHit: null, enemyKilled: false, playerResult: null, shockwave: false, cratesBroken: [] } };
+}
+{
+  const e = new Scuttler({ x: H0.x, z: H0.z });
+  const { p, ev } = bashAt(e, 0.7);
+  let hit = false;
+  for (let i = 0; i < 20; i++) {
+    resolveCombat(p, [e], ev);
+    if (ev.bashed) hit = true;
+    p.update(DT, input(), flat.colliders);
+  }
+  check('let go at level 1: he bashes, and the roach is shoved and hurt a little', hit && p.bashNow === 1 && e.hp === TUNING.scuttler.hp - TUNING.bash.damage[0] && e.air === 0);
+}
+{
+  const g = new Guard({ x: H0.x, z: H0.z, facing: Math.PI });
+  const { p, ev } = bashAt(g, 1.7);
+  for (let i = 0; i < 20; i++) {
+    resolveCombat(p, [g], ev);
+    p.update(DT, input(), flat.colliders);
+  }
+  check('at level 2 it breaks a guard: the Keep Guard\'s shield knocked open', p.bashNow === 2 && (g.state as string) === 'broken', `${g.state}`);
+  const b = new Ironback({ x: H0.x, z: H0.z });
+  const r = bashAt(b, 1.7);
+  for (let i = 0; i < 20; i++) {
+    resolveCombat(r.p, [b], r.ev);
+    r.p.update(DT, input(), flat.colliders);
+  }
+  check('...and turns an Ironback onto its back, from the front', b.flipped);
+}
+{
+  const e = new Scuttler({ x: H0.x, z: H0.z });
+  const { p, ev } = bashAt(e, 3.2, 'buckler');
+  for (let i = 0; i < 20; i++) {
+    resolveCombat(p, [e], ev);
+    p.update(DT, input(), flat.colliders);
+    e.update(DT, p.position.x, p.position.y, p.position.z, true);
+  }
+  check('a better shield goes to level 3 (the Buckler), and at 3 a roach is knocked up into the air', p.bashNow === 3 && (e.air > 0 || e.down || e.state === 'recover'), `level ${p.bashNow}, air ${e.air.toFixed(2)}`);
+  check('(the Buckler is that better shield)', ITEMS.buckler.fx?.bashPlus === 1);
+}
+
 // 8. Thrown up by a blow is not a jump of his own: struck, he has no air slash until he lands.
 {
   const p = jumpAndAttack(false, 0.6);

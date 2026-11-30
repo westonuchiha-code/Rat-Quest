@@ -407,6 +407,31 @@ export const TUNING = {
     height: 2.3,
     down: 0.55,
   },
+  /**
+   * THE HEAVY BUTTON: held this long in the crouch, it is the launcher (let go sooner: the heavy swing); the crouch is
+   * this far into the launcher's swing.
+   */
+  heavy: {
+    hold: 0.75,
+    crouch: 0.14,
+  },
+  /**
+   * THE SHIELD BASH (guard held, then let go): seconds of guarding for each level of charge; how many levels the first
+   * shield goes to (a better shield more: equipment.ts `bashPlus`); and the bash itself: how long it strikes, how long
+   * after that he is open, how hard he steps into it, its reach and how wide; and, by level, its harm and how far it
+   * throws a creature back. Level 2 also breaks a guard (the Keep Guard's shield knocked open, an Ironback flipped);
+   * level 3 knocks a small creature flat (thrown up, as the launcher throws it).
+   */
+  bash: {
+    levels: [0.5, 1.5, 3.0],
+    startMax: 2,
+    time: 0.22,
+    recover: 0.3,
+    lunge: 6,
+    reach: 1.35,
+    arc: 1.0,
+    damage: [0.5, 1, 1.5],
+  },
   /** Swimming in the pit's sludge. */
   swim: {
     speed: 2.0, // while sneaking

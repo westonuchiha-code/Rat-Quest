@@ -147,6 +147,8 @@ export interface Foe {
    * sets it while he is locked on to another: the ones waiting go to his sides, where the lock does not look.
    */
   flank?: number | null;
+  /** The SHIELD BASH at level 2 or more: what it breaks open (the Keep Guard's guard, an Ironback onto its back). */
+  bashed?(level: number, fromX: number, fromZ: number): void;
   /** It turns an AIR SLASH from there and knocks him out of the air (the Mantis). */
   parriesAir?(fromX: number, fromZ: number): boolean;
   /** The launcher caught it: up it goes (a light creature; heavy ones have no `launch`). False if it cannot be (already in the air). */

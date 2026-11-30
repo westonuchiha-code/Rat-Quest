@@ -7,7 +7,7 @@
 import { bindings, BIND_ACTIONS, BindAction } from './bindings';
 
 export type Action =
-  | 'jump' | 'attack' | 'dodge' | 'stow' | 'respawn' | 'lock'
+  | 'jump' | 'attack' | 'heavy' | 'dodge' | 'stow' | 'respawn' | 'lock'
   // Menu: the pause menu opens with `menu`, and these move around in it.
   | 'menu' | 'left' | 'right' | 'up' | 'down' | 'tabPrev' | 'tabNext' | 'confirm' | 'back';
 
@@ -21,6 +21,8 @@ export interface ControlState {
   runHeld: boolean;
   guardHeld: boolean;
   jumpHeld: boolean;
+  /** The HEAVY button, held (a hold is the launcher). */
+  heavyHeld: boolean;
   /** Latches a press until the game takes it. */
   press(action: Action): void;
   /** Returns true once per press. */
@@ -37,6 +39,7 @@ export function createControlState(): ControlState {
     runHeld: false,
     guardHeld: false,
     jumpHeld: false,
+    heavyHeld: false,
     press(action) {
       latched.add(action);
     },
@@ -251,8 +254,8 @@ const FIXED_ACTIONS: Array<[PadButton, Action[]]> = [
   ['start', ['menu']],
 ];
 /** Spare buttons that share an action when nothing else uses them: R1 attacks, R3 locks on. */
-const ALIASES: Array<[PadButton, BindAction]> = [['r1', 'attack'], ['r3', 'lock']];
-const ACTION_NAME: Record<BindAction, Action | null> = { jump: 'jump', attack: 'attack', dodge: 'dodge', guard: null, stow: 'stow', lock: 'lock', sneak: null };
+const ALIASES: Array<[PadButton, BindAction]> = [['r3', 'lock']];
+const ACTION_NAME: Record<BindAction, Action | null> = { jump: 'jump', attack: 'attack', heavy: 'heavy', dodge: 'dodge', guard: null, stow: 'stow', lock: 'lock', sneak: null };
 
 /** The actions a button press starts, from the current bindings. */
 export function actionsForButton(b: PadButton): Action[] {
@@ -280,7 +283,7 @@ let gamepadBlocked = false;
 function releaseAll(): void {
   const g = gamepadControls;
   g.moveX = g.moveY = g.lookX = g.lookY = 0;
-  g.runHeld = g.guardHeld = g.jumpHeld = false;
+  g.runHeld = g.guardHeld = g.jumpHeld = g.heavyHeld = false;
   gamepadDpad.x = gamepadDpad.y = 0;
   gamepadDpad.walks = false;
   before = {};
@@ -332,6 +335,7 @@ export function pollGamepad(): void {
   gamepadDpad.walks = s.dpadWalks;
   g.jumpHeld = s.down[bindings.pad('jump')];
   g.guardHeld = s.down[bindings.pad('guard')];
+  g.heavyHeld = s.down[bindings.pad('heavy')];
   g.runHeld = s.down[bindings.pad('sneak')];
   for (const b of ALL_BUTTONS) {
     if (s.down[b] && !before[b]) {

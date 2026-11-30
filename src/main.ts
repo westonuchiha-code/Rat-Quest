@@ -722,6 +722,9 @@ function startGame(): void {
     if (spec.summons) callers.set(enemies[enemies.length - 1], { ...spec.summons, kids: [], wait: 0 });
   }
   const events: CombatEvents = { enemyHit: null, enemyKilled: false, playerResult: null, shockwave: false, cratesBroken: [] };
+  /** The shield bash's sounds: the level last chimed, the last bash heard. */
+  let bashHeard = 0;
+  let bashSwung = 0;
   const director = new Director();
   // ---- The boss's own things: the rings from his slam, and the orb. ----
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x7fe8f4, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
@@ -2709,6 +2712,9 @@ function startGame(): void {
     let dodgePressed = keyTap('dodge') || consumeAction('dodge');
     let guardHeld = keyHeld('guard') || controlSources.some((s) => s.guardHeld);
     let stowPressed = keyTap('stow') || consumeAction('stow');
+    // The HEAVY button: a tap is the heavy swing, a hold the launcher.
+    let heavyPressed = keyTap('heavy') || consumeAction('heavy');
+    let heavyHeld = keyHeld('heavy') || controlSources.some((s) => s.heavyHeld);
 
     // (The robot player's rest: its jump beside a fire is pressed here, where a player's is read.)
     if (gameBot?.restNow) {
@@ -2735,7 +2741,7 @@ function startGame(): void {
       if (wantsUp || player.dead || player.hp < player.maxHp) resting = -1;
       else {
         m.set(0, 0, 0);
-        jumpPressed = jumpHeld = attackPressed = dodgePressed = guardHeld = stowPressed = false;
+        jumpPressed = jumpHeld = attackPressed = dodgePressed = guardHeld = stowPressed = heavyPressed = heavyHeld = false;
       }
     }
 
@@ -2744,7 +2750,7 @@ function startGame(): void {
       const hurry = m.lengthSq() > 0.04 && wakeT > 2;
       wakeT += dt * (hurry ? 1.8 : 1);
       m.set(0, 0, 0);
-      jumpPressed = jumpHeld = attackPressed = dodgePressed = guardHeld = stowPressed = false;
+      jumpPressed = jumpHeld = attackPressed = dodgePressed = guardHeld = stowPressed = heavyPressed = heavyHeld = false;
       if (wakeHilt && wakeK(wakeT) >= WAKE_GRAB) {
         scene.remove(wakeHilt);
         wakeHilt = null;
@@ -3034,7 +3040,7 @@ function startGame(): void {
         critter = null;
       }
       // (Flying from a launcher counts as holding jump: the short-hop rule is for his own jumps, not a cannon's throw.)
-      player.update(dt, { move: zoneStride < 1 ? m.clone().multiplyScalar(zoneStride) : m, run, jumpPressed, jumpHeld: jumpHeld || zones.flying, attackPressed, dodgePressed, guardHeld, stowPressed }, chamber.colliders);
+      player.update(dt, { move: zoneStride < 1 ? m.clone().multiplyScalar(zoneStride) : m, run, jumpPressed, jumpHeld: jumpHeld || zones.flying, attackPressed, dodgePressed, guardHeld, stowPressed, heavyPressed, heavyHeld }, chamber.colliders);
     }
     // Music underfoot (world/musicFloor.ts): a key or a pad he lands on sounds; an echo puzzle plays and listens.
     if (musicFloor && chamber.music) {
@@ -3419,6 +3425,18 @@ function startGame(): void {
         if (ev.kind === 'flip') audio.play('leverThrow', { vol: 0.85, rate: 0.85, priority: 7 });
       }
       chamber.strike.show(worldClock);
+    }
+    // THE SHIELD BASH: a chime as each level of charge comes, a shove when it goes, a thump on what it strikes.
+    if (player.guarding && player.bashLevel > bashHeard) audio.play('sparkle', { vol: 0.5, rate: 0.9 + player.bashLevel * 0.25, priority: 6 });
+    bashHeard = player.guarding ? player.bashLevel : 0;
+    if (player.bashActive && player.bashId !== bashSwung) {
+      bashSwung = player.bashId;
+      audio.play('swing', { vol: 0.8, rate: 0.7, priority: 7 });
+    }
+    if (events.bashed) {
+      audio.play('block', { vol: 0.9, rate: 0.8, priority: 8 });
+      hitStop = Math.max(hitStop, 0.05 + 0.02 * player.bashNow);
+      shake = Math.max(shake, 0.06 + 0.04 * player.bashNow);
     }
     if (events.airParried) {
       // An air slash turned by the Mantis: a ring of blades, and he is knocked out of the air.
@@ -5194,6 +5212,8 @@ function startGame(): void {
       stowProgress: player.stowProgress,
       plungeStage: player.plungeStage,
       launch: player.launching,
+      shieldGlow: player.guarding ? { level: player.bashLevel, toNext: player.bashToNext } : undefined,
+      bash: player.bashActive,
       ledge: player.ledge,
       hangTime: player.hangTime,
       climbProgress: player.climbProgress,
