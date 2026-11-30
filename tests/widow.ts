@@ -129,6 +129,19 @@ function strike(w: Widow, p: PlayerController, seen: Seen, state: WidowState): {
   return { blows, took: hp - w.hp };
 }
 
+// ---- Every leg can be hurt (2026-11-30: "if you attack it's other legs it doesn't hurt it") ----
+{
+  const q = ratAt(0, -(A.r - 1.7));
+  const o = woken(q);
+  const legs = o.w.parts;
+  check('awake and waiting, the two inner legs she stands on are there to strike, foot and shin (the outer two rest past the edge of the light, and come into it only to strike)', legs.length === 4, `${legs.length}`);
+  const onFloor = legs.every((b) => fromMiddle(b.x, b.z) < A.r + 1);
+  check('...each of them on the lit floor, where he can reach it', onFloor);
+  const hp = o.w.hp;
+  o.w.takeHit(1, q.position.x, q.position.z, 'sword', 3);
+  check('...a blow on a leg she stands on: half a blow (there is a lot of her)', Math.abs(hp - o.w.hp - W.legPart) < 1e-9);
+}
+
 // ---- Where she is ----
 {
   const w = widow();
@@ -152,7 +165,7 @@ function strike(w: Widow, p: PlayerController, seen: Seen, state: WidowState): {
       && def.exit.z > A.z + A.r - 1
   );
   {
-    // Her face is in the light, where it is seen; while it is up a sword only glances off it.
+    // Her face is in the light, where it is seen; and (2026-11-30, the owner) a blow on it hurts her, up or down.
     const q = ratAt(0, -(A.r - 1.7));
     const o = woken(q);
     face(q, o.w.x, o.w.z);
@@ -160,10 +173,10 @@ function strike(w: Widow, p: PlayerController, seen: Seen, state: WidowState): {
     let glanced = false;
     for (let i = 0; i < 40; i++) glanced ||= step(o.w, q, o.seen, { attackPressed: i % 6 === 0 }).glanced === o.w;
     check(
-      'her face is in the light at the edge of the floor, where it is seen; while it is up a sword only glances off it, and does her no harm',
+      'her face is in the light at the edge of the floor, where it is seen; a sword on it hurts her (nothing of her glances off)',
       fromMiddle(o.w.x, o.w.z) - o.w.radius < A.r
-        && glanced
-        && o.w.hp === hp,
+        && !glanced
+        && o.w.hp < hp,
       `${(A.r - (fromMiddle(o.w.x, o.w.z) - o.w.radius)).toFixed(1)} of her head over the floor`
     );
   }
@@ -293,7 +306,7 @@ function strike(w: Widow, p: PlayerController, seen: Seen, state: WidowState): {
   check('standing still, it comes down on him: two hearts', before - p.hp === W.slamDamage && seen.results.includes('hit'), `${before - p.hp}`);
   check(
     'the foot is stuck in the floor where it came down, within a leg\'s reach of its hip: a piece of her in the light',
-    w.parts.length === 1
+    w.parts.length >= 1
       && Math.hypot(w.parts[0].x - w.spot.x, w.parts[0].z - w.spot.z) < 1e-9
       && Math.hypot(w.spot.x - w.hip(w.side).x, w.spot.z - w.hip(w.side).z) <= W.legReach + 1e-6
       && w.open
@@ -371,7 +384,7 @@ function strike(w: Widow, p: PlayerController, seen: Seen, state: WidowState): {
   check(
     '...where it stops, the foot rests on the floor: a piece of her to strike',
     stood.w.state === 'sweepEnd'
-      && stood.w.parts.length === 1
+      && stood.w.parts.length >= 1
       && Math.hypot(stood.w.parts[0].x - stood.w.tip.x, stood.w.parts[0].z - stood.w.tip.z) < 1e-9
       && stood.w.open
       && Math.abs(Math.hypot(stood.w.tip.x - stood.w.hip(stood.w.side).x, stood.w.tip.z - stood.w.hip(stood.w.side).z) - stood.w.rho) < 1e-6
@@ -414,7 +427,7 @@ function strike(w: Widow, p: PlayerController, seen: Seen, state: WidowState): {
   );
   check(
     '...the foot is stuck in the floor where it came down: a piece of her in the light',
-    still.w.parts.length === 1
+    still.w.parts.length >= 1
       && Math.hypot(still.w.parts[0].x - still.w.spot.x, still.w.parts[0].z - still.w.spot.z) < 1e-9
   );
   const guarded = stabbed((w) => ({ guardHeld: w.state === 'stab' || w.stateTime > 0.2 }));

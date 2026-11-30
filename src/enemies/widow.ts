@@ -33,7 +33,8 @@ import type { BodyPart, CanStand, HitHow } from './foe';
  *   - The BITE, when he is near her: her head rears, a ring marks the place, and she comes out of the dark and bites
  *     down on it (two hearts, no shield). Her head lies in the light a while after: the great opening.
  *   - A perfect guard against any of it throws her down: her head falls into the light and lies there.
- * A blow on a leg counts half and one on her head double.
+ * A blow on a leg she stands on counts half; on the leg that has just struck, or on her head, a whole blow; on her head
+ * lying on the floor, double.
  *
  * Her place is a bearing round the lit floor (`theta`); `px, pz` is the edge of the light there (less how far she is
  * leaning in), she faces the middle of the floor, each leg turns about its own hip beside that, and a leg's angle is
@@ -243,9 +244,13 @@ export class Widow {
     const [dx, dz] = this.dirOf(this.angle);
     return { x: h.x + dx * this.rho, z: h.z + dz * this.rho };
   }
-  /** Her face is armoured: while her head is up, a sword only glances off it. It is when it lies on the floor that it can be hurt. */
-  deflects(_fromX: number, _fromZ: number, _how?: HitHow, part = -1): boolean {
-    return part < 0 && !this.headDown && this.alive;
+  /**
+   * Nothing of her glances off (2026-11-30, the owner: "you can only hurt it by hitting like ... two of its legs ... if
+   * you attack it's other legs it doesn't hurt it if you take its head it doesn't hurt it ... visually a pretty cool
+   * boss battle but mechanically it sucks"). Every leg and her head can be hurt; what changes is how much.
+   */
+  deflects(_fromX: number, _fromZ: number, _how?: HitHow, _part = -1): boolean {
+    return false;
   }
 
   get alive(): boolean {
@@ -305,13 +310,41 @@ export class Widow {
   get biteDir(): number {
     return this.facing + this.angle;
   }
-  /** The pieces of her on the floor besides her head: a foot stuck in it, or resting on it where it stopped. */
-  get parts(): BodyPart[] {
+  /** The foot that has just struck, stuck in the floor or resting where it stopped: THE OPENING (a full blow). */
+  private get openings(): BodyPart[] {
     const s = this.state;
     if (s === 'slamStuck' || s === 'sweepWind') return [{ x: this.spot.x, z: this.spot.z, r: 1.2 }];
     if (s === 'stabStuck') return [{ x: this.spot.x, z: this.spot.z, r: 1 }];
     if (s === 'sweepEnd') return [{ x: this.tip.x, z: this.tip.z, r: 1.2 }];
     return [];
+  }
+  /**
+   * The pieces of her on the floor besides her head: first the opening, if there is one; then every leg she is
+   * standing on, its foot and the shin above it (where widowModel.ts sets them down at rest).
+   */
+  get parts(): BodyPart[] {
+    const out = this.openings;
+    const s = this.state;
+    if (s === 'lurk' || s === 'rise' || s === 'dead') return out;
+    const swinging = s.startsWith('slam') || s.startsWith('sweep');
+    const stabbing = s.startsWith('stab');
+    const size = WIDOW.legReach / 11.5;
+    for (const side of [1, -1] as const) {
+      for (const inner of [false, true]) {
+        if (side === this.side && ((!inner && swinging) || (inner && stabbing))) continue; // (that leg is the one striking)
+        const h = this.hip(side, inner);
+        const [dx, dz] = this.dirOf(side * (inner ? 0.42 : 1.0));
+        const d = (inner ? 6 : 7.5) * size;
+        // (Only what stands on the lit floor, where he can reach it: her outer legs rest out past its edge, and come
+        // into it only to strike.)
+        for (const [k, r] of [[d, 0.9], [d - 1.6, 0.7]] as const) {
+          const x = h.x + dx * k;
+          const z = h.z + dz * k;
+          if (Math.hypot(x - this.field.x, z - this.field.z) < this.field.r + 0.5) out.push({ x, z, r });
+        }
+      }
+    }
+    return out;
   }
 
   private enter(state: WidowState): void {
@@ -332,9 +365,11 @@ export class Widow {
   takeHit(damage: number, _fromX: number, _fromZ: number, _how: HitHow = 'sword', part = -1): boolean {
     if (!this.alive) return false;
     if (this.state === 'lurk') this.wake();
-    // (Her head is only ever in reach when it is down; a blow that finds it there bites deep.)
+    // Her head: a full blow while it is up, double when it lies on the floor. The leg that has just struck: a full blow.
+    // Any other leg: half (they are armoured, and there is a lot of her).
     const head = part < 0;
-    this.hp -= damage * (head ? WIDOW.headDouble : WIDOW.legPart);
+    const opening = part >= 0 && part < this.openings.length;
+    this.hp -= damage * (head ? (this.headDown ? WIDOW.headDouble : 1) : opening ? 1 : WIDOW.legPart);
     if (this.hp <= 0) {
       this.hp = 0;
       this.y = this.floorY;
