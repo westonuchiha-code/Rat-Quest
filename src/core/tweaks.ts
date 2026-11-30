@@ -139,6 +139,13 @@ export const TWEAKS: TweakDef[] = [
   { group: 'Fighting', path: 'dodge.cooldown', label: 'Pause between rolls (from one ending to the next starting)', min: 0, max: 1.5, step: 0.05 },
   { group: 'Fighting', path: 'attack.aimRange', label: 'Swing auto-aim range', min: 0, max: 6, step: 0.1 },
   { group: 'Fighting', path: 'plunge.shockRadius', label: 'Plunge blast size', min: 0.5, max: 5, step: 0.1 },
+  { group: 'Fighting', path: 'plunge.minDrop', label: 'THE PLUNGE: how far the drop under him must be (less: an air slash)', min: 0, max: 10, step: 0.1 },
+  { group: 'Fighting', path: 'plunge.low', label: 'GROUND POUND (guard + attack in the air): share of the plunge\'s harm creatures take', min: 0, max: 1, step: 0.05 },
+  { group: 'Fighting', path: 'airSlash.most', label: 'AIR SLASH: how many in one jump', min: 0, max: 4, step: 1 },
+  { group: 'Fighting', path: 'airSlash.hang', label: 'AIR SLASH: seconds he hangs in the air while it lands', min: 0, max: 0.8, step: 0.02 },
+  { group: 'Fighting', path: 'airSlash.damage', label: 'AIR SLASH: share of a ground swing\'s harm', min: 0.25, max: 1.5, step: 0.05 },
+  { group: 'Fighting', path: 'launcher.height', label: 'LAUNCHER (guard + attack): how high it throws a roach', min: 0.5, max: 5, step: 0.1 },
+  { group: 'Fighting', path: 'launcher.down', label: 'LAUNCHER: seconds a roach lies on its back after it lands', min: 0, max: 2, step: 0.05 },
   { group: 'Fighting', path: 'feel.killSlowSeconds', label: 'Slow-motion on a kill', min: 0, max: 1.5, step: 0.05 },
 
   { group: 'Roaches', path: 'scuttler.hp', label: 'Health', min: 1, max: 12, step: 1, later: 'from the next level' },

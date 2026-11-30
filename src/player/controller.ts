@@ -609,6 +609,10 @@ export class PlayerController {
       return 'killed';
     }
     this.hurtTimer = H.hurtTime;
+    // (Struck, he has no air slash left until his feet are on the ground: thrown up by a blow is not a jump of his own.)
+    this.airSlashes = TUNING.airSlash.most;
+    this.airSlash = false;
+    this.airHang = 0;
     this.invulnTimer = H.invulnTime;
     this.state = 'hurt';
     return 'hit';
@@ -631,6 +635,28 @@ export class PlayerController {
     this.velocity.x = ax * H.recoilPush;
     this.velocity.z = az * H.recoilPush;
     this.blockStun = H.recoilStun;
+  }
+
+  /**
+   * An AIR SLASH turned by a shell (the Ironback's) or a raised shield: he is thrown back off it, up and away, the slash
+   * and its hang ended. (On the ground the same glance is `recoil`.)
+   */
+  bounceOff(fromX: number, fromZ: number): void {
+    let ax = this.position.x - fromX;
+    let az = this.position.z - fromZ;
+    const len = Math.hypot(ax, az) || 1;
+    ax /= len;
+    az /= len;
+    this.attackTimer = -1;
+    this.attackStep = 0;
+    this.comboQueued = false;
+    this.airSlash = false;
+    this.airHang = 0;
+    this.velocity.x = ax * TUNING.airSlash.bounce.back;
+    this.velocity.z = az * TUNING.airSlash.bounce.back;
+    this.velocity.y = Math.max(this.velocity.y, TUNING.airSlash.bounce.up);
+    // (Jarred, as a glance on the ground jars him: it is a blow turned, not a way out.)
+    this.blockStun = TUNING.health.recoilStun;
   }
 
   /** Which way the current dodge goes: 'roll' follows input, 'back' is a backstep with no input. */

@@ -8,6 +8,8 @@ import type { Crate } from '../world/crates';
 
 /** What happened this tick, for effects: hit-stop, flashes, camera shake. */
 export interface CombatEvents {
+  /** An air slash this one parried (it knocked him out of the air). */
+  airParried?: Foe | null;
   /** The launcher threw this one up. */
   launched?: Foe | null;
   enemyHit: Foe | null;
@@ -51,6 +53,8 @@ export function resolveCombat(player: PlayerController, enemies: Foe[], events: 
   events.stomped = false;
   events.riposte = false;
   events.glanced = null;
+  events.airParried = null;
+  events.launched = null;
   const p = player.position;
 
   events.shockwave = player.plungeImpact;
@@ -87,11 +91,17 @@ export function resolveCombat(player: PlayerController, enemies: Foe[], events: 
       }
       if (best < Infinity) {
         e.lastSwing = player.swingId;
-        if (e.deflects?.(p.x, p.z, 'sword', part)) {
-          // Off the shell: no harm, and his arm bounces back.
+        if (player.airSlash && e.parriesAir?.(p.x, p.z)) {
+          // AN AIR SLASH, PARRIED (the Mantis): no harm to it, and he is knocked out of the air.
+          events.airParried = e;
+          events.playerResult = player.takeHit(e.x, e.z, TUNING.airSlash.parried, true);
+        } else if (e.deflects?.(p.x, p.z, 'sword', part)) {
+          // Off the shell: no harm, and his arm bounces back. (In the air: he is thrown back off it.)
           events.glanced = e;
           const at = part >= 0 ? parts[part] : e;
-          player.recoil(at.x, at.z);
+          // (The Ironback's shell and the Keep Guard's shield: that is what the bounce is for.)
+          if (player.airSlash && (e.kind === 'ironback' || e.kind === 'guard')) player.bounceOff(at.x, at.z);
+          else player.recoil(at.x, at.z);
         } else {
           events.enemyHit = e;
           // (THE RIPOSTE: on the creature he has just turned with a perfect guard, where the place has it.)

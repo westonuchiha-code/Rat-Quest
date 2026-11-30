@@ -3420,6 +3420,14 @@ function startGame(): void {
       }
       chamber.strike.show(worldClock);
     }
+    if (events.airParried) {
+      // An air slash turned by the Mantis: a ring of blades, and he is knocked out of the air.
+      audio.play('block', { vol: 1, rate: 1.25, priority: 9 });
+      audio.play('clank', { vol: 0.7, rate: 1.5, priority: 8 });
+      grindSparks.burst(player.position.x, player.position.y + 0.8, player.position.z, 0xfff0b0, 12, 2.2, 0.1);
+      hitStop = Math.max(hitStop, 0.09);
+      shake = Math.max(shake, 0.14);
+    }
     if (events.glanced) {
       // Off the ironback's shell: a clank, sparks, and his arm jarred.
       const g = events.glanced;

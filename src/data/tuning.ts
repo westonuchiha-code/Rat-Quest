@@ -393,6 +393,10 @@ export const TUNING = {
     most: 2,
     hang: 0.24, // seconds he hangs, from the slash's start
     damage: 0.75,
+    /** Turned by a shell or a shield in the air: thrown back off it this hard, and up. */
+    bounce: { back: 4.5, up: 3.5 },
+    /** Parried in the air (the Mantis): what it costs him. */
+    parried: 1,
   },
   /**
    * THE LAUNCHER (guard + attack): how high it throws a light creature (a roach: about the top of his own first jump),

@@ -14,6 +14,8 @@ import { buildChamber } from '../src/world/chamber';
 import { TUNING } from '../src/data/tuning';
 import { LAUNCH_CLIP } from '../src/player/animations';
 import { buildLayout, extent } from '../src/world/layout';
+import { Mantis } from '../src/enemies/mantis';
+import { Ironback } from '../src/enemies/ironback';
 
 const flat = buildChamber();
 // A ledge well above the floor, to drop off: what a plunge is for now.
@@ -139,6 +141,52 @@ function jumpAndAttack(guard = false, at = 1.2): PlayerController {
     if (e2.hp < TUNING.scuttler.hp) hit = true;
   }
   check('jump to it and an air slash cuts it, for three quarters of a blow', hit && Math.abs(TUNING.scuttler.hp - e2.hp - 1 * TUNING.airSlash.damage) < 1e-6, `hp ${e2.hp}`);
+}
+// 7. The counters. A low air slash at a Mantis's front: it parries, and knocks him out of the air.
+function slashAt(e: { x: number; z: number; facing: number }): { p: PlayerController; ev: CombatEvents } {
+  const p = new PlayerController(new THREE.Vector3(e.x, 0, e.z + 1.4));
+  settle(p);
+  p.facing = Math.PI;
+  e.facing = 0;
+  const ev: CombatEvents = { enemyHit: null, enemyKilled: false, playerResult: null, shockwave: false, cratesBroken: [] };
+  p.update(DT, input({ jumpPressed: true, jumpHeld: true }), flat.colliders);
+  p.update(DT, input({ jumpHeld: true }), flat.colliders);
+  p.update(DT, input({ jumpHeld: true, attackPressed: true, move: new THREE.Vector3(0, 0, -0.01) }), flat.colliders);
+  return { p, ev };
+}
+{
+  const m = new Mantis({ x: H0.x, z: H0.z });
+  m.state = 'stalk';
+  const { p, ev } = slashAt(m);
+  const hp0 = m.hp;
+  const php0 = p.hp;
+  let parried = false;
+  for (let i = 0; i < 30 && !parried; i++) {
+    resolveCombat(p, [m], ev);
+    if (ev.airParried) parried = true;
+    p.update(DT, input(), flat.colliders);
+  }
+  check('a MANTIS parries an air slash at its front: no harm to it, and he is knocked out of the air', parried && m.hp === hp0 && p.hp < php0, `parried ${parried}, its hp ${m.hp}/${hp0}, his ${p.hp}/${php0}`);
+}
+// ...and an IRONBACK's shell throws him back off it.
+{
+  const b = new Ironback({ x: H0.x, z: H0.z });
+  const { p, ev } = slashAt(b);
+  const hp0 = b.hp;
+  let bounced = false;
+  for (let i = 0; i < 30 && !bounced; i++) {
+    resolveCombat(p, [b], ev);
+    if (ev.glanced && p.velocity.z > 2.5) bounced = true;
+    p.update(DT, input(), flat.colliders);
+  }
+  check('an IRONBACK\'s shell throws an air slash back off it, unharmed', bounced && b.hp === hp0 && !p.airSlash, `bounced ${bounced}`);
+}
+// 8. Thrown up by a blow is not a jump of his own: struck, he has no air slash until he lands.
+{
+  const p = jumpAndAttack(false, 0.6);
+  p.takeHit(p.position.x + 1, p.position.z, 1);
+  for (let i = 0; i < 40; i++) p.update(DT, input({ attackPressed: true }), flat.colliders);
+  check('struck, he has no air slash left until his feet are on the ground (a blow that throws him up gives him no attack)', !p.airSlash || p.grounded, `air slash ${p.airSlash}, grounded ${p.grounded}`);
 }
 console.log(failures ? `\n${failures} FAILED` : '\nAll air attack checks passed.');
 if (failures) process.exitCode = 1;

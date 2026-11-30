@@ -161,6 +161,22 @@ export class Mantis {
     this.fromZ = this.z;
   }
 
+  /**
+   * AN AIR SLASH, PARRIED (2026-11-30: "maybe like the Mantis thing can Parry it so it actually hurts you"): free to,
+   * not busy with its own cuts, not stuck, not reeling, it turns a blow from the air that comes at its front and
+   * knocks him out of the air.
+   */
+  parriesAir(fromX: number, fromZ: number): boolean {
+    if (!this.alive) return false;
+    const free = this.state === 'idle' || this.state === 'stalk' || this.state === 'sway' || this.state === 'hop' || this.state === 'return';
+    if (!free) return false;
+    const toAttacker = Math.atan2(fromX - this.x, fromZ - this.z);
+    const off = Math.abs(Math.atan2(Math.sin(toAttacker - this.facing), Math.cos(toAttacker - this.facing)));
+    if (off > 1.3) return false;
+    this.events.push('parry');
+    return true;
+  }
+
   get alive(): boolean {
     return this.state !== 'dead';
   }
