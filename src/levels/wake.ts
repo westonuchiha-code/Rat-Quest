@@ -18,7 +18,16 @@
  *   6 the chimney (wall kick) up to a high walkway that looks down into
  *   7 the lair (the Broodmother and the roaches she calls)
  *   8 a lever by the lair's west way out: it opens the barred gate in the Deep Drain, the shortcut home
- *   9 the way up, sealed: the Cistern comes next (it opens when the Broodmother is beaten)
+ *   9 the way up: it opens when the Broodmother is beaten. A low passage east, into
+ *  10 THE CLIMB OUT (2026-12-01): a tall shaft with a waterfall pouring down it into a pool, and ledges up its walls,
+ *     each a jump or a double jump higher than the last, to a high ledge under the roof where a lit grate looks out
+ *     toward the Cistern (Level 2: not built yet, so the grate stays shut). "A long climb up out of the dark, toward
+ *     the sound of falling water" (the plan).
+ *
+ * THE DEEP DRAIN, DRESSED (2026-12-01): he was washed down here, so the water that brought him is here: an outfall in
+ * the south wall pours into a channel along the east side, which runs north to a grate. Pillars hold the roof; moss on
+ * them and the walls is most of the light ("darker than anything after it"); rubble, rotten crates, chains and roots.
+ * Nothing in it to do but get up, look about, and find the way north (and a crumb in a crate, for the curious).
  */
 import { compileCustom, type CustomLevel, type Piece } from './custom';
 import type { EnemySpec, LevelDef } from './types';
@@ -34,15 +43,21 @@ const W = (COLS * CELL) / 2;
 const D = (ROWS * CELL) / 2;
 /** The roof over everything that has no lower roof of its own. */
 const H = 16;
+/**
+ * A lid under the rock's top, over everywhere he can get high enough to clear it (2026-12-01): from the high walkway, the
+ * perch, the chimney and the climb a double jump went over the top of the rock (16), and he could walk about up there
+ * and drop into the climb past the Broodmother's gate. Under a lid he cannot.
+ */
+const LID = 15.6;
 /** A cell's west and north edges, and its middle. */
 const cx0 = (c: number): number => -W + c * CELL;
 const cz0 = (r: number): number => -D + r * CELL;
 export const cellMid = (c: number, r: number): { x: number; z: number } => ({ x: cx0(c) + CELL / 2, z: cz0(r) + CELL / 2 });
 
 /** What each kind of cell is: its floor (null: rock), the roof over it if lower than the room's, water over it. */
-const KINDS: Record<string, { floor: number | null; roof?: number; water?: number; beam?: number }> = {
+export const KINDS: Record<string, { floor: number | null; roof?: number; water?: number; beam?: number }> = {
   '#': { floor: null },
-  '.': { floor: 0 }, //                   the Deep Drain
+  '.': { floor: 0, roof: LID }, //       the Deep Drain (its pillars stand near enough the walls to kick up between)
   t: { floor: 0, roof: 4 }, //            the low drain
   n: { floor: 0, roof: 3 }, //            its niche
   ',': { floor: 0 }, //                   the step well's floor
@@ -57,14 +72,24 @@ const KINDS: Record<string, { floor: number | null; roof?: number; water?: numbe
   L: { floor: 6 }, //                     the ledge out over the washout
   '~': { floor: 1.5, water: 3.4 }, //     the washout's water
   w: { floor: 3.9 }, //                   ...the ledge his shield lies on
-  k: { floor: 3.9 }, //                   the chimney's foot (its walls are the rock either side)
-  T: { floor: 12 }, //                    the chimney's top and the high walkway over the lair
-  l: { floor: 4 }, //                     the lair
-  B: { floor: 4, beam: 12 }, //           ...a broken stone beam high across it, from the walkway to the perch over her
+  k: { floor: 3.9, roof: LID }, //                   the chimney's foot (its walls are the rock either side)
+  T: { floor: 12, roof: LID }, //                    the chimney's top and the high walkway over the lair
+  l: { floor: 4, roof: LID }, //                     the lair
+  B: { floor: 4, beam: 12, roof: LID }, //           ...a broken stone beam high across it, from the walkway to the perch over her
   h: { floor: 4, roof: 8 }, //            the lair's west way out, to the lever
   S: { floor: 0, roof: 8.5 }, //          the steps down from it (the stairs stand in these)
   s: { floor: 0, roof: 4 }, //            the long way back, to the shortcut gate
-  u: { floor: 4, roof: 9 }, //            the sealed way up, north of the lair
+  u: { floor: 4, roof: 7.5 }, //          the sealed way up, north of the lair, and the low passage east from it (its roof
+  //                                       is the gate's top: with more room over the gate he could jump it from the lair)
+  r: { floor: 0, water: -0.45, roof: LID }, //       the Deep Drain's channel (the water that washed him down here)
+  v: { floor: 4, roof: LID }, //                     the climb's shaft: its floor
+  q: { floor: 4, water: 3.5, roof: LID }, //         ...the pool the waterfall pours into
+  a: { floor: 5.6, roof: LID }, //                     ...its ledges, up the walls: a jump each, or a double jump across a gap
+  b: { floor: 7.2, roof: LID },
+  d: { floor: 8.6, roof: LID },
+  e: { floor: 10, roof: LID },
+  f: { floor: 10, roof: LID }, //    ...and the top: the high ledge by the grate (no higher: from 10, nothing he does
+  //                                       reaches the rock's top, 16)
 };
 
 /** The plan, painted onto rock: [kind, first column, first row, last column, last row]. Later paint goes over earlier. */
@@ -88,6 +113,11 @@ const PAINT: Array<[string, number, number, number, number]> = [
   ['h', 2, 8, 7, 9], //                   8 the way to the lever, and back
   ['S', 0, 8, 1, 13], ['s', 0, 14, 1, 51], ['s', 2, 50, 5, 51],
   ['u', 13, 0, 16, 1], //                 9 the way up, sealed
+  ['r', 14, 48, 15, 57], //               1 the Deep Drain's channel, from the outfall in its south wall north to a grate
+  ['u', 17, 0, 23, 0], //                10 the low passage east, past the lair's north wall
+  ['v', 24, 0, 34, 9], //                   the shaft
+  ['q', 27, 2, 31, 6], ['q', 30, 0, 31, 1], //  the pool, and where the waterfall comes down into it
+  ['a', 32, 6, 34, 7], ['b', 33, 3, 34, 4], ['d', 32, 0, 34, 1], ['e', 27, 0, 29, 0], ['f', 24, 1, 25, 3],
 ];
 
 export const PLAN: string[] = (() => {
@@ -157,7 +187,11 @@ const TORCHES: Array<[number, number, number, 'n' | 's' | 'e' | 'w']> = [
   [mid(28, 18).x, cz0(18), 6.2, 'n'], [cx0(34), mid(33, 24).z, 5.4, 'e'], //                       the washout
   [cx0(8), mid(8, 5).z, 6.6, 'w'], [cx0(22), mid(21, 6).z, 6.6, 'e'], [cx0(8), mid(8, 13).z, 6.6, 'w'], [mid(14, 2).x - 4, cz0(2), 7, 'n'], [mid(14, 2).x + 6, cz0(2), 7, 'n'], //  the lair
   [cx0(0), mid(0, 30).z, 2.2, 'w'], [cx0(0), mid(0, 44).z, 2.2, 'w'], //                           the long way back
+  [mid(19, 0).x, cz0(0), 6.4, 'n'], //                                                             the low passage east
+  [cx0(35), mid(34, 6).z, 7.6, 'e'], [cx0(35), mid(34, 1).z, 11.6, 'e'], [cx0(24), mid(24, 4).z, 12.0, 'w'], //  the climb
 ];
+/** The climb's top: the high ledge, and the lit grate there (shut: the Cistern is not built yet). */
+export const CLIMB_TOP = { x: mid(24, 2).x + 1, z: mid(24, 2).z, y: 10 } as const;
 const MOSS = 0x2fd0a0;
 const LICHEN = 0x1fa070;
 
@@ -191,6 +225,29 @@ export function wake(): LevelDef {
     at('roots', mid(12, 36).x, mid(12, 36).z, 0), at('roots', mid(9, 29).x, mid(9, 29).z, 0), at('chain', mid(29, 22).x, mid(29, 22).z, 7), at('chain', mid(14, 9).x, mid(14, 9).z, 8),
     at('rock', mid(7, 47).x, mid(7, 47).z, 0), at('rock', mid(16, 56).x, mid(16, 56).z, 0), at('rock', mid(5, 32).x, mid(5, 32).z, 0),
     at('web', cx0(8) + 0.2, cz0(2) + 0.2, 7, { dir: 'n' }), at('web', cx0(22) - 0.2, cz0(2) + 0.2, 7.5, { dir: 'n' }), at('web', cx0(8) + 0.2, cz0(16) - 0.2, 6.6, { dir: 's' }),
+    // ---- THE DEEP DRAIN, dressed ----
+    // The outfall that washed him down here: a pipe's flow out of the south wall, all the way down into the channel.
+    at('fall', cx0(15), cz0(58) - 0.2, KINDS.r.water! + 0.85, { dir: 's' }), at('fall', cx0(15), cz0(58) - 0.2, KINDS.r.water! + 0.85 + 3.35, { dir: 's' }),
+    // The grate the channel runs away through, at its north end.
+    { t: 'grate', x0: cx0(14), z0: cz0(47), x1: cx0(16), z1: cz0(48), top: 0.02 },
+    { t: 'grate', x0: cx0(8) + 0.4, z0: cz0(54) + 0.4, x1: cx0(9) + 0.6, z1: cz0(55) + 0.6, top: 0.02 },
+    // Pillars holding up the roof, clear of where the waking camera looks from.
+    ...([[7, 48], [7, 55], [16, 49], [16, 55]] as const).map(([c, r]) => ({ t: 'pillar' as const, x0: mid(c, r).x - 0.7, z0: mid(c, r).z - 0.7, x1: mid(c, r).x + 0.7, z1: mid(c, r).z + 0.7, top: H, bottom: 0 })),
+    // What the water brought down with him: rotten crates on the far bank (one with a crumb in it), rubble, a barrel.
+    at('crate', mid(17, 51).x, mid(17, 51).z, 0, { props: { item: 'crumb' } }), at('crate', mid(17, 52).x, mid(17, 52).z, 0), at('barrel', mid(16, 57).x, mid(16, 57).z, 0),
+    at('rock', mid(13, 57).x, mid(13, 57).z, 0), at('rock', mid(12, 56).x + 0.6, mid(12, 56).z, 0), at('rock', mid(6, 52).x, mid(6, 52).z, 0), at('rock', mid(17, 47).x, mid(17, 47).z, 0),
+    // Chains from the roof, roots through it, webs in its corners.
+    at('chain', mid(10, 48).x, mid(10, 48).z, 5.2), at('chain', mid(13, 55).x, mid(13, 55).z, 6.4), at('chain', mid(9, 56).x, mid(9, 56).z, 4.8),
+    at('roots', mid(8, 51).x, mid(8, 51).z, 0), at('roots', mid(12, 47).x, mid(12, 47).z, 0), at('roots', mid(17, 56).x, mid(17, 56).z, 0),
+    at('web', cx0(6) + 0.2, cz0(46) + 0.2, 4.6, { dir: 'n' }), at('web', cx0(18) - 0.2, cz0(58) - 0.2, 5.2, { dir: 's' }), at('web', cx0(6) + 0.2, cz0(58) - 0.2, 4.2, { dir: 'w' }),
+    // ---- THE CLIMB OUT ----
+    // The waterfall down the shaft's north wall into the pool, from high up (three lengths of falling water, one on another).
+    ...[0, 1, 2].map((i) => at('fall', cx0(31), cz0(0) + 0.2, KINDS.q.water! + 0.85 + i * 3.35, { dir: 'n' })),
+    // At the top, the grate in the west wall, lit from beyond: the way on, to the Cistern (shut: not built yet).
+    at('window', cx0(24) + 0.05, CLIMB_TOP.z, 11.2, { dir: 'e' }),
+    at('roots', mid(28, 8).x, mid(28, 8).z, 4), at('chain', mid(26, 5).x, mid(26, 5).z, 9),
+    at('web', cx0(35) - 0.2, cz0(10) - 0.2, 7, { dir: 's' }),
+    at('rock', mid(24, 8).x, mid(24, 8).z, 4), at('rock', mid(25, 9).x, mid(25, 9).z, 4),
     ...TORCHES.map(([x, z, y, dir]) => at('torch', x, z, y, { dir })),
   ];
   const room: CustomLevel = {
@@ -224,9 +281,15 @@ export function wake(): LevelDef {
     [cx0(31), 7.0, mid(31, 16).z, Math.PI / 2, 0.6, 3, false],
     [cx0(8), 5.2, mid(8, 9).z, Math.PI / 2, 1.2, 5, true], [cx0(22), 5.0, mid(21, 10).z, -Math.PI / 2, 1.0, 4, false], [mid(15, 16).x, 5.4, cz0(16), Math.PI, 1.2, 5, true],
     [cx0(2), 1.2, mid(2, 22).z, -Math.PI / 2, 0.6, 3, true], [cx0(0), 1.0, mid(0, 38).z, Math.PI / 2, 0.6, 2, true],
+    // The Deep Drain: the pillars and the walls (most of its light).
+    [mid(7, 48).x + 0.72, 1.6, mid(7, 48).z, -Math.PI / 2, 0.8, 4, true], [mid(16, 55).x - 0.72, 2.2, mid(16, 55).z, Math.PI / 2, 0.9, 4, true],
+    [mid(16, 49).x, 1.2, mid(16, 49).z + 0.72, 0, 0.6, 3, false], [mid(7, 55).x + 0.72, 2.8, mid(7, 55).z, -Math.PI / 2, 0.6, 3, false],
+    [mid(10, 46).x, 2.4, cz0(46), Math.PI, 0.9, 4, true], [cx0(6), 3.0, mid(6, 53).z, Math.PI / 2, 0.7, 3, false], [mid(11, 58).x, 1.4, cz0(58), 0, 0.8, 4, true],
+    // The climb: up the shaft's walls, beside the ledges.
+    [cx0(35), 9.0, mid(34, 3).z, -Math.PI / 2, 0.8, 4, true], [mid(28, 0).x, 9.0, cz0(0), Math.PI, 0.9, 4, true], [cx0(24), 8.0, mid(24, 6).z, Math.PI / 2, 0.9, 4, true],
   ];
   for (const [x, y, z, yaw, size, threads, light] of clumps) decor.push({ kind: 'moss', x, y, z, yaw, size, color: MOSS, threads, light });
-  const lichens: Array<[number, number, number]> = [[10, 49, 0], [15, 52, 0], [8, 31, 0], [28, 25, 6], [14, 6, 4], [17, 10, 4], [0, 26, 0]];
+  const lichens: Array<[number, number, number]> = [[10, 49, 0], [17, 53, 0], [8, 31, 0], [28, 25, 6], [14, 6, 4], [17, 10, 4], [0, 26, 0], [9, 53, 0], [12, 56, 0], [7, 50, 0], [25, 7, 4], [33, 7, 6]];
   for (const [c, r, y] of lichens) decor.push({ kind: 'moss', ...mid(c, r), y, yaw: c * 0.7 + r, size: 0.9, color: LICHEN, flat: true });
   return {
     ...def,
