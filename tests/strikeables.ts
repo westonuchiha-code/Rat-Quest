@@ -31,7 +31,7 @@ function input(o: Partial<PlayerInput> = {}): PlayerInput {
 // ---- The rules, with a made-up rat ----
 const rat = (o: Partial<Striker> = {}): Striker => ({
   position: { x: 0, y: 0, z: 0 }, facing: 0, attackActive: false, swingId: 0, attackClip: { arc: 1, reach: 1.4 },
-  plungeImpact: false, grounded: true, gear: { damage: 1 }, ...o,
+  plungeImpact: false, grounded: true, gear: { damage: 1 }, heavy: false, ...o,
 });
 {
   const lever = newStrikeable('lever', 0, 0, 1, STRIKE.lever.w, STRIKE.lever.h, STRIKE.lever.d);
@@ -64,6 +64,15 @@ const rat = (o: Partial<Striker> = {}): Striker => ({
   check('a cracked floor holds: walked on and swung at, nothing', strikeThings([floor], rat({ position: { x: 0, y: 2, z: 0 }, attackActive: true, swingId: 1 })).length === 0);
   check('...a plunge landing beside it (off its top), nothing', strikeThings([floor], rat({ position: { x: 2.5, y: 2, z: 0 }, plungeImpact: true })).length === 0);
   check('...a plunge landing on it breaks it', strikeThings([floor], rat({ position: { x: 1, y: 2, z: -1 }, plungeImpact: true }))[0]?.kind === 'break' && floor.gone);
+  // 2026-12-02: the plunge is out of play; the HEAVY CHOP breaks it now, on it or at its edge.
+  const f2 = newStrikeable('crackfloor', 0, 1.6, 0, 3, 0.4, 3);
+  check('the heavy chop brought down standing on it breaks it', strikeThings([f2], rat({ position: { x: 0.5, y: 2, z: 0 }, attackActive: true, swingId: 2, heavy: true }))[0]?.kind === 'break' && f2.gone);
+  const f3 = newStrikeable('crackfloor', 0, 1.6, 0, 3, 0.4, 3);
+  check('...and brought down from its edge, facing it, too', strikeThings([f3], rat({ position: { x: 0, y: 2, z: -2.0 }, facing: 0, attackActive: true, swingId: 2, heavy: true }))[0]?.kind === 'break');
+  const f4 = newStrikeable('crackfloor', 0, 1.6, 0, 3, 0.4, 3);
+  check('...but not facing away from it, nor from below it, nor with a plain swing', strikeThings([f4], rat({ position: { x: 0, y: 2, z: -2.0 }, facing: Math.PI, attackActive: true, swingId: 2, heavy: true })).length === 0
+    && strikeThings([f4], rat({ position: { x: 0, y: 0, z: 0 }, attackActive: true, swingId: 3, heavy: true })).length === 0
+    && strikeThings([f4], rat({ position: { x: 0, y: 2, z: 0 }, attackActive: true, swingId: 4 })).length === 0 && !f4.gone);
 }
 {
   const things = [newStrikeable('crackwall', 0, 0, 0, 1, 1, 1), newStrikeable('lever', 0, 0, 0, 1, 1, 1), newStrikeable('lever', 0, 0, 0, 1, 1, 1)];

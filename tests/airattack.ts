@@ -83,18 +83,11 @@ function jumpAndAttack(heavy = false, at = 1.2): PlayerController {
   p.update(DT, input({ attackPressed: true }), high.colliders);
   check('off a ledge, with a real drop under him, it is the PLUNGE, at full strength', p.plungeStage === 1 && p.plungeHigh, `stage ${p.plungeStage}, y ${p.position.y.toFixed(2)}`);
 }
-// 4. The heavy button in a jump over flat ground: a ground pound, for floors and crates; creatures take little of it.
+// 4. The heavy button in a jump: nothing. (It was a ground pound from any height: a downward attack out of any jump,
+// against the plan that the plunge is only off a drop he cannot jump to. The owner, 2026-12-02.)
 {
   const p = jumpAndAttack(true);
-  check('the heavy button in a jump is a ground pound (for cracked floors and crates)', p.plungeStage === 1 && !p.plungeHigh);
-  const e = new Scuttler({ x: H0.x, z: H0.z + 0.9 });
-  const ev: CombatEvents = { enemyHit: null, enemyKilled: false, playerResult: null, shockwave: false, cratesBroken: [] };
-  for (let i = 0; i < 90 && p.plungeStage !== 3; i++) {
-    p.update(DT, input(), flat.colliders);
-    resolveCombat(p, [e], ev);
-  }
-  const lost = TUNING.scuttler.hp - e.hp;
-  check('...which does a creature beside it only a quarter of the plunge\'s harm', lost > 0 && lost <= Math.max(TUNING.plunge.shockDamage, TUNING.plunge.diveDamage) * TUNING.plunge.low + 1e-9, `${lost}`);
+  check('the heavy button in a jump does nothing: no ground pound, no dive', p.plungeStage === 0 && !p.airSlash && p.state !== 'attack');
 }
 // 5. The heavy button on the ground: a tap is the heavy swing; held, the launcher.
 {

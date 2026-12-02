@@ -7,8 +7,9 @@
  *               itself after that many seconds (`tickLevers`); a gate that `shut`s drops again when it does.
  *   crackwall   a cracked slab of wall. It takes `hits` sword blows (a heavy blade counts two), cracking further at
  *               each, then falls to rubble and is not there. A plunge's blast does not touch it (it runs along the floor).
- *   crackfloor  a cracked slab of floor. Walked on, jumped on, it holds; a PLUNGE landing on it breaks it, and he goes
- *               through. Nothing else breaks it.
+ *   crackfloor  a cracked slab of floor. Walked on, jumped on, it holds; the HEAVY CHOP (the heavy button, tapped)
+ *               brought down on it, standing on it or at its edge, breaks it, and he goes through. A plunge from a
+ *               real drop landing on it breaks it too. (The ground pound that did it from any jump is gone, 2026-12-02.) Nothing else breaks it.
  *   bell        (2026-11-20) a bell hung low in a frame: a sword swing rings it (once a swing). It is a pad of the
  *               room's music (world/musicFloor.ts, `pad`): it sounds its note, or plays its part in an echo puzzle.
  * Plain logic: it takes the parts of the rat it needs (the player controller has them all) and says what happened.
@@ -62,6 +63,8 @@ export interface Striker {
   attackClip: { arc: number; reach: number };
   plungeImpact: boolean;
   grounded: boolean;
+  /** The swing playing is the heavy chop. */
+  heavy: boolean;
   gear: { damage: number };
 }
 
@@ -93,10 +96,15 @@ export function strikeThings(things: Strikeable[], p: Striker): StrikeEvent[] {
   things.forEach((t, index) => {
     if (t.gone) return;
     if (t.kind === 'crackfloor') {
-      // Only a plunge landing on it, on its top.
+      // The heavy chop, brought down where it lies: him on its top, or at its edge with the blade coming down over it.
+      // (Or a plunge, from a real drop, landing on it.)
       const pos = p.position;
-      const on = Math.abs(pos.x - t.x) <= t.w / 2 + 0.1 && Math.abs(pos.z - t.z) <= t.d / 2 + 0.1 && Math.abs(pos.y - (t.y + t.h)) < 0.3;
-      if (p.plungeImpact && on) {
+      const level = Math.abs(pos.y - (t.y + t.h)) < 0.3;
+      const inside = (x: number, z: number, m: number): boolean => Math.abs(x - t.x) <= t.w / 2 + m && Math.abs(z - t.z) <= t.d / 2 + m;
+      const on = level && inside(pos.x, pos.z, 0.1);
+      const ahead = 0.9;
+      const chopped = p.heavy && p.attackActive && p.grounded && level && (on || inside(pos.x + Math.sin(p.facing) * ahead, pos.z + Math.cos(p.facing) * ahead, 0));
+      if ((p.plungeImpact && on) || chopped) {
         t.gone = true;
         out.push({ kind: 'break', index });
       }

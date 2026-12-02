@@ -1043,8 +1043,8 @@ export class PlayerController {
       if (this.plungeStage !== 0) {
         // Already plunging: nothing more to do until he lands.
       } else if (!this.grounded && this.attackTimer < 0 && !this.riding) {
-        // A drop under him worth a plunge: the plunge, at full strength. Otherwise the air slash, while he has one left
-        // in this jump. (The GROUND POUND on purpose, from any height, is the heavy button in the air.)
+        // A drop under him worth a plunge (deeper than a jump can reach: TUNING.plunge.minDrop): the plunge. Otherwise
+        // the air slash, while he has one left in this jump.
         const drop = this.dropBelow(colliders);
         if (drop >= T.plunge.minDrop) this.startPlunge(true);
         else if (this.airSlashes < T.airSlash.most) this.startAirSlash(move);
@@ -1062,8 +1062,9 @@ export class PlayerController {
     // TUNING.heavy.hold and it is the HEAVY SWING (the overhead chop, on its own, no combo after it); hold on and it is
     // the LAUNCHER.
     if (canFight && input.heavyPressed && !this.riding && !this.sliding && !swimming && !this.hang && this.climbT < 0 && this.dodgeTimer < 0 && this.bashTimer < 0 && this.blockStun <= 0 && this.plungeStage === 0 && !this.guarding) {
-      if (!this.grounded) this.startPlunge(this.dropBelow(colliders) >= T.plunge.minDrop);
-      else if (this.attackTimer < 0) {
+      // (In the air it does nothing. It was a ground pound from any height, and so a downward attack out of any jump:
+      // not the plan, 2026-11-30, that the plunge is only off a drop he cannot jump to. The owner, 2026-12-02.)
+      if (this.grounded && this.attackTimer < 0) {
         this.startSwing(0, move);
         this.launching = true;
         this.heavyHold = 0;
